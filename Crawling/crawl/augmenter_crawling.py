@@ -8,7 +8,8 @@ from selenium import webdriver
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
 
-from Crawling.crawl.browser import create_driver
+from Crawling.crawl.browser import create_driver, require_season_page
+from Crawling.utils import CURRENT_SEASON
 
 
 EXTRACT_SCRIPT = r"""
@@ -27,13 +28,14 @@ function walk(value) {
 }
 walk(root);
 const source = candidates.sort((a, b) => b.length - a.length)[0] || [];
-const shown = Array.from(document.querySelectorAll('section div[title]'))
-  .map(node => ({name: node.getAttribute('title'),
-                 img_src: node.parentElement.querySelector('img')?.getAttribute('src')}))
-  .filter(x => x.name && x.img_src?.includes('/images/items/'));
+const shown = Array.from(document.querySelectorAll(arguments[0]))
+  .map(image => ({name: image.closest('td')?.querySelector('span')?.textContent.trim(),
+                  img_src: image.getAttribute('src')}))
+  .filter(x => x.name && x.img_src);
 return {source, shown};
 """
 
+SHOWN_SELECTOR = 'td img[src*="/images/items/"]'
 TIERS = {1: 'Silver', 2: 'Gold', 3: 'prism'}
 
 
@@ -98,7 +100,7 @@ def build_records(source, shown):
     return records
 
 
-def collect_augments(season=18, *, headless=True, timeout=30):
+def collect_augments(season=CURRENT_SEASON, *, headless=True, timeout=30):
     if isinstance(season, bool) or not isinstance(season, int) or season < 1:
         raise ValueError('시즌은 양의 정수여야 합니다.')
     options = webdriver.ChromeOptions()
@@ -113,12 +115,10 @@ def collect_augments(season=18, *, headless=True, timeout=30):
             driver.set_page_load_timeout(timeout)
             driver.get(f'https://lolchess.gg/augments/set{season}?type=all')
             WebDriverWait(driver, timeout).until(
-                lambda current: current.find_elements(By.CSS_SELECTOR, 'section div[title]')
+                lambda current: current.find_elements(By.CSS_SELECTOR, SHOWN_SELECTOR)
             )
-            if not any(re.search(rf'시즌\s+{season}\s+증강체', h.text)
-                       for h in driver.find_elements(By.TAG_NAME, 'h2')):
-                raise ValueError(f'요청한 시즌{season} 페이지가 아닙니다: {driver.current_url}')
-            data = driver.execute_script(EXTRACT_SCRIPT)
+            require_season_page(driver, season, '증강체')
+            data = driver.execute_script(EXTRACT_SCRIPT, SHOWN_SELECTOR)
             return build_records(data['source'], data['shown'])
         finally:
             driver.quit()
@@ -139,7 +139,7 @@ def save_augments(records):
             )
 
 
-def augmenter_crawling(season=18, *, dry_run=False, headless=True):
+def augmenter_crawling(season=CURRENT_SEASON, *, dry_run=False, headless=True):
     records = collect_augments(season, headless=headless)
     if not dry_run:
         save_augments(records)

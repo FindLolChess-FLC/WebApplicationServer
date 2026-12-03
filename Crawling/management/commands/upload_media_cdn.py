@@ -11,7 +11,7 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
 from Meta.models import AugmenterImg, ChampionImg, ItemImg, SynergyImg
-from Crawling.crawl.cloudinary_assets import FOLDERS, safe_name
+from Crawling.crawl.cloudinary_assets import FOLDERS, public_name, safe_name
 
 
 ROOT = Path('tft')
@@ -56,7 +56,7 @@ def _upload(asset, cloud_name):
     model, pk, old, group, name, path = asset
     is_svg = path.suffix.lower() == '.svg'
     resource_type = 'image'
-    public_id = f'tft/{group}/{path.stem}'
+    public_id = f'tft/{group}/{public_name(name)}'
     source = str(path)
     if is_svg:
         # Cloudinary's image processor needs an XML declaration for these SVGs.

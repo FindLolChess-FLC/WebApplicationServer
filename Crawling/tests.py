@@ -13,7 +13,8 @@ from Crawling.crawl import cloudinary_assets
 from Crawling.crawl import lolchess_crawling as lolchess_crawler
 from Crawling.img_crawl import save_item as item_images
 from Crawling.crawl.lolchess_crawling import parse_lolchess_meta
-from Crawling.utils import jacaard_similarity, remove_duplicates_data, similar_meta_champions
+from Crawling.utils import (CURRENT_SEASON, jacaard_similarity, remove_duplicates_data,
+                            similar_meta_champions)
 
 
 class BrowserTests(unittest.TestCase):
@@ -97,7 +98,7 @@ class SynergyTests(unittest.TestCase):
             crawler.build_records([card(), card()], [{'label': '3 개화', 'tier': 'bronze'}])
 
     def test_missing_description_and_oversize_not_silently_saved(self):
-        for effect in (None, '', 'a' * 501):
+        for effect in (None, '', 'a' * 1001):
             with self.subTest(effect_length=len(effect or '')):
                 with self.assertRaises(ValueError):
                     crawler.build_records([card(effect=effect)],
@@ -138,7 +139,7 @@ class SynergyTests(unittest.TestCase):
         heading.text = '시즌 15 시너지'
         chrome.return_value.find_elements.return_value = [heading]
         with self.assertRaisesRegex(ValueError, '시즌18'):
-            crawler.collect_synergies()
+            crawler.collect_synergies(18)
         chrome.return_value.execute_script.assert_not_called()
         chrome.return_value.quit.assert_called_once()
 
@@ -150,7 +151,7 @@ class SynergyTests(unittest.TestCase):
         parser = command.create_parser('manage.py', 'synergy_crawl')
         options = vars(parser.parse_args([]))
         command.handle(**options)
-        crawl.assert_called_once_with(18, dry_run=True)
+        crawl.assert_called_once_with(CURRENT_SEASON, dry_run=True)
 
 
 class ItemTests(unittest.TestCase):
@@ -406,7 +407,7 @@ class ChampionTests(unittest.TestCase):
         result = champion_crawler.build_records(champions, traits, [image])
         self.assertEqual(result, [{
             'name': '라칸', 'price': 1, 'synergies': ['요정', '선봉대'],
-            'img_src': image,
+            'img_src': image, 'unlock': '',
         }])
 
     def test_page_and_source_champion_lists_must_match(self):
@@ -434,15 +435,17 @@ class LolchessMetaTests(unittest.TestCase):
                 {'index': index, 'champion': 'Hero', 'items': ['Sword']}
                 for index in range(5)]},
         }]}
-        fetch_json.side_effect = [champion_refs, item_refs, guide_data]
+        fetch_json.side_effect = [champion_refs, item_refs, {'traits': []}, guide_data]
 
-        records = lolchess_crawler.collect_lolchess_meta()
+        records = lolchess_crawler.collect_lolchess_meta(season=18)
 
         self.assertEqual(len(records), 1)
         self.assertEqual(fetch_json.call_args_list, [
             call('data/champions', params={'hl': 'ko', 'season': 'set18'},
                  timeout=30),
             call('data/items', params={'hl': 'ko', 'season': 'set18'},
+                 timeout=30),
+            call('data/traits', params={'hl': 'ko', 'season': 'set18'},
                  timeout=30),
             call('guide-decks',
                  params={'q': 'live', 'hl': 'ko', 'newSet': 1}, timeout=30),
@@ -474,7 +477,7 @@ class LolchessMetaTests(unittest.TestCase):
         html = '<script id="__NEXT_DATA__" type="application/json">' + json.dumps({
             'props': {'pageProps': {'dehydratedState': {'queries': queries}}}
         }) + '</script>'
-        record = parse_lolchess_meta(html)[0]
+        record = parse_lolchess_meta(html, season=18)[0]
         self.assertEqual(len(record['champions']), 5)
         self.assertEqual(record['champions'][0]['location'], 1)
         self.assertEqual(record['champions'][0]['star'], 1)

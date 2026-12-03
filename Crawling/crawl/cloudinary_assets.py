@@ -16,6 +16,11 @@ def safe_name(name):
                    if char not in '<>:"/\\|?*')
 
 
+def public_name(name):
+    """Cloudinary rejects '&', '#' and '%' in public IDs (e.g. the R&B synergy)."""
+    return ''.join(char for char in safe_name(name) if char not in '&#%')
+
+
 def public_id_for(category, record):
     group = GROUPS[category]
     if category == 'augment':
@@ -23,7 +28,7 @@ def public_id_for(category, record):
             group += '/' + FOLDERS[record['tier']]
         except KeyError as exc:
             raise ValueError(f'{record["name"]}: 알 수 없는 증강체 등급') from exc
-    name = safe_name(record['name'])
+    name = public_name(record['name'])
     if not name:
         raise ValueError('Cloudinary 자산 이름이 비어 있습니다.')
     return f'tft/{group}/{name}'

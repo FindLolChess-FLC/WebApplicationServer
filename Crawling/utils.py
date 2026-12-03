@@ -2,6 +2,12 @@ import cloudinary.api
 from decouple import config
 import unicodedata
 
+# 수집 명령의 기본 시즌. 시즌이 바뀌면 이 값만 변경한다.
+CURRENT_SEASON = 19
+# 출처가 표시하는 최대 성급. 시즌 19 지옥의 우상 같은 소환 유닛은 4성으로 표시된다.
+MAX_STAR = 4
+
+
 # 데이터 리롤 레벨 찾기
 def reroll_lv(level):
     if level == 1:

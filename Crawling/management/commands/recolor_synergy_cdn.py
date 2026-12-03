@@ -9,6 +9,7 @@ import cloudinary.uploader
 from decouple import config
 from django.core.management.base import BaseCommand, CommandError
 
+from Crawling.crawl.cloudinary_assets import public_name
 from Crawling.management.commands.upload_media_cdn import collect_assets
 from Crawling.img_crawl.recolor_synergy import black_svg
 
@@ -47,7 +48,7 @@ class Command(BaseCommand):
                 if path.suffix.lower() != '.svg':
                     raise ValueError(f'{name}: 로컬 시너지 이미지가 SVG가 아닙니다.')
                 content, changed = black_svg(Path(path).read_bytes())
-                prepared.append((path, old_url, f'tft/{group}/{path.stem}', content, changed))
+                prepared.append((path, old_url, f'tft/{group}/{public_name(name)}', content, changed))
 
             cloud_name = config('CLOUDNARY_NAME')
             cloudinary.config(cloud_name=cloud_name, api_key=config('CLOUDNARY_KEY'),
