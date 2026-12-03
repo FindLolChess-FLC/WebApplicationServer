@@ -12,6 +12,7 @@ source ~/venv/bin/activate
 git pull --ff-only origin deploy
 python manage.py showmigrations Meta          # 먼저 읽기 전용으로 확인
 python manage.py migrate Meta                 # 0013(시너지 설명 1000자·7코스트), 0014(챔피언 해금 조건)
+python manage.py clear_db                     # 세트 18 기초 데이터·메타·설명·댓글·반응·즐겨찾기 삭제
 python manage.py data_crawl                   # 세트 19 기초 데이터, Cloudinary URL 조회만 함
 python manage.py meta_crawl --dry-run
 python manage.py meta_crawl
@@ -21,8 +22,7 @@ sudo systemctl restart uwsgi                  # API 응답 코드(상징 계산,
 ```
 
 - **마이그레이션:** 서버에 따로 만든 `0013_merge_*`가 있으면 이번 `0013`과 갈라질 수 있다. `showmigrations`로 먼저 확인하고, 갈라지면 서버에서 병합 마이그레이션이 필요하다.
-- **`clear_db`를 서버에서 실행하지 않는다.** 이 명령은 사용자 댓글·반응까지 지운다. `data_crawl`은 이름 기준으로 갱신만 하므로, 세트 18에만 있던 챔피언·아이템·증강은 서버 DB에 남는다.
-- **세트 18 메타 정리:** 로컬은 세트 18 메타 116개를 지운 뒤 세트 19 메타를 저장했다. 서버의 세트 18 메타를 어떻게 정리할지(즐겨찾기·댓글이 연결된 메타 포함)는 서버 데이터를 확인한 뒤 정한다. 정리하지 않으면 API 목록에 세트 18 덱이 세트 19 덱과 섞인다.
+- **`clear_db`:** 세트 전환용 초기화다. 기초 데이터와 이전 세트 메타, 메타에 연결된 설명·레벨 배치·댓글·반응·즐겨찾기를 하나의 트랜잭션으로 지운다. 모두 세트 18 덱에 대한 데이터이므로 지운다(2026-12-03 결정). 되돌릴 수 없으므로 마이그레이션이 끝난 뒤, 세트 전환 때만 실행한다. 계정·사용자 정보는 지우지 않는다.
 - 서버의 수집 시점이 다르면 신규 덱 제목·개수가 달라 일부 설명이 연결되지 않을 수 있다. 남은 빈 설명은 아래 "서버에 남은 빈 설명 작성하기"를 따른다.
 - Linux Firefox·GeckoDriver 설정은 그대로 사용한다.
 
