@@ -7,10 +7,10 @@ from urllib.parse import urlparse
 
 from selenium import webdriver
 from selenium.common.exceptions import TimeoutException
-from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
 
-from Crawling.crawl.browser import create_driver
+from Crawling.crawl.browser import create_driver, require_season_page
+from Crawling.utils import CURRENT_SEASON
 
 
 EXTRACT_SCRIPT = r"""
@@ -23,8 +23,9 @@ const championSource = sources.find(source => Array.isArray(source.champions));
 const traitSource = sources.find(source => Array.isArray(source.traits));
 const links = Array.from(document.querySelectorAll('a[href^="/champions/set"]'))
   .filter(link => link.querySelector('img[src*="/champions/"]'));
+// The list and the stats table both link each champion; the table adds a query string.
 const shownImages = Array.from(new Map(links.map(link => [
-  link.getAttribute('href'), link.querySelector('img').getAttribute('src')
+  link.pathname, link.querySelector('img').getAttribute('src')
 ])).values());
 return {champions: championSource?.champions, traits: traitSource?.traits,
         seasons: [championSource?.season, traitSource?.season], shownImages};
@@ -35,39 +36,79 @@ def normalize_name(value):
     return ''.join((value or '').split())
 
 
+def shown_matches(expected, shown_images):
+    """Champions that must be unlocked are listed with a lock icon instead of a portrait."""
+    shown = Counter(shown_images)
+    locked = sum(count for image, count in shown.items() if image.endswith('/locked.svg'))
+    portraits = Counter({image: count for image, count in shown.items()
+                         if not image.endswith('/locked.svg')})
+    return not portraits - expected and sum((expected - portraits).values()) == locked
+
+
 def build_records(champions, traits, shown_images):
     """Validate all public champions and their trait references before writing."""
     if not champions or not traits or not shown_images:
         raise ValueError('챔피언·시너지 데이터 또는 화면 목록이 비어 있습니다.')
     public = [champion for champion in champions if not champion.get('isHidden')]
     expected_images = Counter(champion.get('imageUrl') for champion in public)
-    if expected_images != Counter(shown_images):
+    if not shown_matches(expected_images, shown_images):
         raise ValueError('화면 챔피언 목록과 원본 공개 데이터가 일치하지 않습니다.')
     trait_names = {trait['key']: normalize_name(trait.get('name')) for trait in traits}
+    # Same-name variants (e.g. K/DA and True Damage Akali) get their distinguishing trait.
+    variants = {}
+    for champion in public:
+        variants.setdefault(normalize_name(champion.get('name')), []).append(
+            {trait_names.get(key) for key in champion.get('traits') or []})
+    # Hidden 0-cost units are summons placed on meta boards (e.g. 지옥의 우상, 봉고).
+    # A hidden clone sharing a public champion's name (RakanClone) is not a separate unit.
+    summons = [champion for champion in champions
+               if champion.get('isHidden') and (champion.get('cost') or [None])[0] == 0
+               and normalize_name(champion.get('name')) not in variants]
     records = []
     seen = set()
-    for champion in public:
+    for champion in public + summons:
+        summon = champion in summons
         name = normalize_name(champion.get('name'))
+        if len(variants.get(name, ())) > 1:
+            own = [trait_names.get(key) for key in champion.get('traits') or []]
+            shared = set.intersection(*variants[name])
+            others = set().union(*(group for group in variants[name] if group != set(own)))
+            label = next((trait for trait in own if trait and trait not in shared
+                          and trait not in others), None)
+            if label is None:
+                raise ValueError(f'{name}: 이름이 같은 챔피언을 구분할 특성이 없습니다.')
+            name = f'{name}({label})'
         cost = champion.get('cost')
         image = champion.get('imageUrl') or ''
         keys = champion.get('traits') or []
         if not name or name in seen or len(name) > 255:
             raise ValueError(f'잘못되거나 중복된 챔피언 이름: {name}')
         if not isinstance(cost, list) or not cost or isinstance(cost[0], bool) \
-                or not isinstance(cost[0], int) or not 0 <= cost[0] <= 6:
+                or not isinstance(cost[0], int) or not 0 <= cost[0] <= 7:
             raise ValueError(f'{name}: 잘못된 1성 가격')
         parsed = urlparse(image)
         if parsed.scheme != 'https' or not parsed.netloc or len(image) > 255:
             raise ValueError(f'{name}: 잘못된 이미지 URL')
-        if not keys or len(keys) != len(set(keys)) or any(key not in trait_names for key in keys):
+        if ((not keys and not summon) or len(keys) != len(set(keys))
+                or any(key not in trait_names for key in keys)):
             raise ValueError(f'{name}: 알 수 없거나 중복된 특성 키')
         names = [trait_names[key] for key in keys]
         if any(not value for value in names) or len(names) != len(set(names)):
             raise ValueError(f'{name}: 잘못된 특성 이름')
+        unlock = unlock_text(champion)
+        if len(unlock) > 300:
+            raise ValueError(f'{name}: 해금 조건이 DB 길이 300을 초과합니다 ({len(unlock)}).')
         seen.add(name)
         records.append({'name': name, 'price': cost[0], 'synergies': names,
-                        'img_src': image})
+                        'img_src': image, 'unlock': unlock})
     return records
+
+
+def unlock_text(champion):
+    """'K/DA%i:KDA% 챔피언 3명' -> 'K/DA 챔피언 3명'; empty when always in the shop."""
+    unlock = champion.get('unlock')
+    description = unlock.get('desc', '') if isinstance(unlock, dict) else ''
+    return ' '.join(re.sub(r'%i:[^%]*%', '', description or '').split())
 
 
 def _extract_champion_page(driver, season, timeout):
@@ -92,7 +133,8 @@ def _extract_champion_page(driver, season, timeout):
 
     def images_ready(current):
         result = current.execute_script(EXTRACT_SCRIPT)
-        return result if result and Counter(result.get('shownImages') or []) == expected else False
+        return (result if result and result.get('shownImages')
+                and shown_matches(expected, result['shownImages']) else False)
 
     try:
         rendered = WebDriverWait(driver, min(timeout, 10)).until(images_ready)
@@ -113,7 +155,7 @@ def _extract_champion_page(driver, season, timeout):
                              list(expected.elements()))
 
 
-def collect_champions(season=18, *, headless=True, timeout=30):
+def collect_champions(season=CURRENT_SEASON, *, headless=True, timeout=30):
     if isinstance(season, bool) or not isinstance(season, int) or season < 1:
         raise ValueError('시즌은 양의 정수여야 합니다.')
     options = webdriver.ChromeOptions()
@@ -127,9 +169,7 @@ def collect_champions(season=18, *, headless=True, timeout=30):
         try:
             driver.set_page_load_timeout(timeout)
             driver.get(f'https://lolchess.gg/champions/set{season}')
-            if not any(re.search(rf'시즌\s+{season}\s+챔피언', heading.text)
-                       for heading in driver.find_elements(By.TAG_NAME, 'h2')):
-                raise ValueError(f'요청한 시즌{season} 페이지가 아닙니다: {driver.current_url}')
+            require_season_page(driver, season, '챔피언')
             return _extract_champion_page(driver, season, timeout)
         finally:
             driver.quit()
@@ -148,7 +188,8 @@ def save_champions(records):
     with transaction.atomic():
         for record in records:
             champion, _ = Champion.objects.update_or_create(
-                name=record['name'], defaults={'price': record['price']}
+                name=record['name'],
+                defaults={'price': record['price'], 'unlock': record.get('unlock', '')},
             )
             champion.synergy.set([synergies[name] for name in record['synergies']])
             ChampionImg.objects.update_or_create(
@@ -156,7 +197,7 @@ def save_champions(records):
             )
 
 
-def champion_crawling(season=18, *, dry_run=False, headless=True):
+def champion_crawling(season=CURRENT_SEASON, *, dry_run=False, headless=True):
     records = collect_champions(season, headless=headless)
     if not dry_run:
         save_champions(records)

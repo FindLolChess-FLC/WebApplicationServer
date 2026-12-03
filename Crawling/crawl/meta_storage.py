@@ -1,4 +1,5 @@
 """Persist representative meta boards shared by crawler commands."""
+import re
 from collections import Counter
 
 from django.db import transaction
@@ -33,6 +34,29 @@ def save_records(records, champions, items):
             meta.reroll_lv = reroll_lv(dominant_cost)
             meta.default_level = record.get('default_level', min(10, max(1, unit_count)))
             meta.save(update_fields=['reroll_lv', 'default_level'])
+
+
+def resolve_variant_names(sources, champion_keys):
+    """Sites call both Akali '아칼리'; pick the DB variant '아칼리(K/DA)' by the slot's traits."""
+    variants = {}
+    for key in champion_keys:
+        if match := re.fullmatch(r'(.+)\((.+)\)', key):
+            variants.setdefault(match[1], {})[name_key(match[2])] = key
+    resolved = 0
+    for _, records in sources:
+        for record in records:
+            for slots in (record['champions'],
+                          *(guide['champions'] for guide in record.get('guides', []))):
+                for slot in slots:
+                    key = name_key(slot['name'])
+                    if key in champion_keys or key not in variants:
+                        continue
+                    matches = {variants[key][trait] for trait in map(name_key, slot.get('traits', []))
+                               if trait in variants[key]}
+                    if len(matches) == 1:
+                        slot['name'] = matches.pop()
+                        resolved += 1
+    return resolved
 
 
 def promote_one_star_board(slots, prices):

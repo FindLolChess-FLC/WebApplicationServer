@@ -9,7 +9,8 @@ from selenium.common.exceptions import TimeoutException
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
 
-from Crawling.crawl.browser import create_driver
+from Crawling.crawl.browser import create_driver, require_season_page
+from Crawling.utils import CURRENT_SEASON
 
 GUIDE_SCRIPT = r"""
 function text(node) {
@@ -77,8 +78,8 @@ def build_records(cards, rows):
         image = card.get('img_src') or ''
         if not name or name in seen or len(name) > 15:
             raise ValueError(f'잘못되거나 중복된 시너지 이름: {name}')
-        if not effect or len(effect) > 500:
-            raise ValueError(f'{name}: 설명이 없거나 DB 길이 500을 초과합니다 ({len(effect)}).')
+        if not effect or len(effect) > 1000:
+            raise ValueError(f'{name}: 설명이 없거나 DB 길이 1000을 초과합니다 ({len(effect)}).')
         if urlparse(image).scheme != 'https' or not urlparse(image).netloc or len(image) > 255:
             raise ValueError(f'{name}: 잘못된 이미지 URL')
         seen.add(name)
@@ -108,7 +109,7 @@ def _navigate_to_synergies(driver, url, selector, timeout):
                 raise ValueError(f'시너지 페이지 데이터를 찾지 못했습니다: {url}') from exc
 
 
-def collect_synergies(season=18, *, headless=True, timeout=30):
+def collect_synergies(season=CURRENT_SEASON, *, headless=True, timeout=30):
     if isinstance(season, bool) or not isinstance(season, int) or season < 1:
         raise ValueError('시즌은 양의 정수여야 합니다.')
     options = webdriver.ChromeOptions()
@@ -131,9 +132,7 @@ def collect_synergies(season=18, *, headless=True, timeout=30):
                 (base, 'td.name .trait-stat > .name', STATS_SCRIPT),
             ):
                 _navigate_to_synergies(driver, url, selector, timeout)
-                headings = driver.find_elements(By.TAG_NAME, 'h2')
-                if not any(re.search(rf'시즌\s+{season}\s+시너지', h.text) for h in headings):
-                    raise ValueError(f'요청한 시즌{season} 페이지가 아닙니다: {driver.current_url}')
+                require_season_page(driver, season, '시너지')
                 extracted.append(driver.execute_script(script))
             return build_records(*extracted)
         finally:
@@ -156,7 +155,7 @@ def save_synergies(records):
             )
 
 
-def synergy_crawling(season=18, *, dry_run=False, headless=True):
+def synergy_crawling(season=CURRENT_SEASON, *, dry_run=False, headless=True):
     records = collect_synergies(season, headless=headless)
     if not dry_run:
         save_synergies(records)

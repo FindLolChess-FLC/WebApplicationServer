@@ -1,6 +1,6 @@
 # FLC_BACKEND 작업 규칙
 
-ChatGPT(Codex)와 진행한 시즌 18 데이터 수집·메타 크롤링·배포 작업 대화에서 사용자가 지시하거나 수정을 요구한 내용을 규칙으로 정리한 문서다.
+ChatGPT(Codex)와 진행한 시즌 18 데이터 수집·메타 크롤링·배포 작업 대화(이후 시즌 19 전환 포함)에서 사용자가 지시하거나 수정을 요구한 내용을 규칙으로 정리한 문서다.
 나중에 내린 지시가 앞선 지시를 대체한 경우에는 최종 지시만 남겼다.
 
 ---
@@ -64,8 +64,10 @@ ChatGPT(Codex)와 진행한 시즌 18 데이터 수집·메타 크롤링·배포
 ## 6. 크롤링
 
 ### 6.1 기초 데이터 (`data_crawl`)
-- 대상: 시너지 → 챔피언 → 아이템 → 증강체 (현재 **시즌 18**)
-- 소환 유닛(돌껍질나무, 생명꽃, 깊은숲수호자 등)은 **가격 0 챔피언**으로 등록하고 메타 배치에 넣는다.
+- 대상: 시너지 → 챔피언 → 아이템 → 증강체 (현재 **시즌 19**). 기본 시즌은 `Crawling/utils.py`의 `CURRENT_SEASON` 한 곳에서 바꾼다.
+- 소환 유닛(세트 19: 지옥의 우상, 봉고 등 숨김 0코스트 유닛)은 **가격 0 챔피언**으로 등록하고 메타 배치에 넣는다.
+- 이름이 같은 변형 챔피언(세트 19 아칼리 두 명)은 겹치지 않는 특성으로 `이름(특성)`처럼 구분해 저장하고, 메타 수집 때 칸의 특성으로 연결한다.
+- 해금 조건이 있는 챔피언은 `Champion.unlock`에 조건 문구를 저장한다.
 - 증강체는 실제 화면에 표시되는 것만 저장하고, 등급별(실버/골드/프리즘)로 나눈다.
 
 ### 6.2 메타 덱 (`meta_crawl`)
@@ -129,7 +131,8 @@ ChatGPT(Codex)와 진행한 시즌 18 데이터 수집·메타 크롤링·배포
 - 기존 설명은 유지하고 빈 설명만 채운다. 직접 작성한 설명은 `--update`로 갱신한다.
 - 배포 전달 흐름: 로컬에서 작성 → `Crawling/data/meta_guides.json` 커밋·푸시 → 서버에서 `python manage.py import_meta_guides [--dry-run|--update]`
 - 서버와 로컬의 메타 ID가 다를 수 있으므로 ID가 아니라 제목, 레벨, 구성으로 매칭한다.
-- 분석 자료는 `docs/`에 쌓는다. (`tft-research.md`, `tft-analysis-notes.md`, `tft-item-priorities.md`, `meta-detail-info.md`)
+- 분석 자료는 `docs/`에 쌓는다. 세트와 무관한 원칙은 `tft-basics.md`, 세트별 근거·규칙은 `meta-refresh-<날짜>.md`, 현재 세트 작성본은 `meta-detail-info.md`에 둔다.
+- 세트가 바뀌면 이전 세트 설명(`meta_guides.json`, `meta-detail-info.md`, 세트 전용 분석)은 폐기하고, 일반 원칙만 `tft-basics.md`에 남긴다.
 
 ## 10. 보안
 
@@ -157,7 +160,7 @@ sudo systemctl restart uwsgi
 ```powershell
 # 로컬 이미지/CDN
 python manage.py synergy_images
-python manage.py item_crawl --season 18 --save
+python manage.py item_crawl --save   # 기본 시즌은 CURRENT_SEASON
 python manage.py item_images
 python manage.py upload_media_cdn
 python manage.py recolor_synergy_cdn

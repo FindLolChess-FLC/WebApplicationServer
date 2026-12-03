@@ -4,6 +4,7 @@ from pathlib import Path
 from django.core.management.base import BaseCommand, CommandError
 
 from Crawling.crawl.augmenter_crawling import augmenter_crawling
+from Crawling.utils import CURRENT_SEASON
 
 
 class Command(BaseCommand):
@@ -11,7 +12,7 @@ class Command(BaseCommand):
     requires_system_checks = []
 
     def add_arguments(self, parser):
-        parser.add_argument('--season', type=int, default=18)
+        parser.add_argument('--season', type=int, default=CURRENT_SEASON)
         parser.add_argument('--save', action='store_true')
         parser.add_argument('--output', type=Path)
 

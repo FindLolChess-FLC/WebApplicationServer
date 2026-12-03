@@ -34,16 +34,19 @@ class ChampionSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Champion
-        fields = ['name', 'price', 'synergy', 'img'] 
+        fields = ['name', 'price', 'synergy', 'img', 'unlock']
 
     # 응답 커스텀
     def to_representation(self, instance):
         # 시리얼라이즈된 데이터 가져오기
         representation = super().to_representation(instance)
-        
+
         if not instance.synergy.exists():
             representation.pop('synergy')
-        
+        # 해금 조건이 있는 챔피언에만 표시한다.
+        if not instance.unlock:
+            representation.pop('unlock')
+
         return representation
 
 

@@ -1,7 +1,7 @@
 # WebApplicationServer
 FLC 장고 웹 애플리케이션 서버
 
-## 시즌18 데이터 수집
+## 기초·메타 데이터 수집
 
 배포 서버는 기초 데이터를 수집할 때 이미 업로드된 Cloudinary 자산의 실제 URL을
 조회해 저장합니다. 이미지 파일을 서버에 내려받거나 업로드하지 않습니다.
@@ -16,37 +16,37 @@ python manage.py meta_crawl
 
 ```sh
 # 기본은 DB에 저장하지 않습니다.
-python manage.py synergy_crawl --season 18 --output synergies.json
+python manage.py synergy_crawl --output synergies.json
 
 # 수집 결과를 검토한 뒤 명시적으로 저장할 때만 사용합니다.
-python manage.py synergy_crawl --season 18 --save
+python manage.py synergy_crawl --save
 
 # DB에 저장된 원본 URL에서 시너지 SVG를 tft/시너지에 저장합니다.
 python manage.py synergy_images
 
-# 시즌18 아이템을 수집·저장하고 원본 이미지를 내려받습니다.
-python manage.py item_crawl --season 18 --save
+# 현재 시즌(CURRENT_SEASON)의 아이템을 수집·저장하고 원본 이미지를 내려받습니다.
+python manage.py item_crawl --save
 python manage.py item_images
 
-# 시즌18 증강체를 수집·저장하고 등급별 원본 이미지를 내려받습니다.
-python manage.py augment_crawl --season 18 --save
+# 현재 시즌(CURRENT_SEASON)의 증강체를 수집·저장하고 등급별 원본 이미지를 내려받습니다.
+python manage.py augment_crawl --save
 python manage.py augment_images
 
-# 시즌18 챔피언을 수집·저장하고 원본 초상화를 내려받습니다.
-python manage.py champion_crawl --season 18 --save
+# 현재 시즌(CURRENT_SEASON)의 챔피언을 수집·저장하고 원본 초상화를 내려받습니다.
+python manage.py champion_crawl --save
 python manage.py champion_images
 
 # 로컬 이미지 전체를 Cloudinary CDN에 올리고 DB 이미지 URL을 갱신합니다.
 # tft/시너지/<이름>.svg, tft/아이템/<이름>.png 등 한글 경로를 사용합니다.
 python manage.py upload_media_cdn
 
-# lolchess.gg 시즌18 추천 메타 덱을 DB 참조와 대조한 뒤 저장합니다.
+# lolchess.gg 현재 시즌 추천 메타 덱을 DB 참조와 대조한 뒤 저장합니다.
 # 챔피언·아이템 기초 데이터는 먼저 DB에 있어야 합니다.
 # 메타 수집 명령은 이미지를 다운로드하거나 업로드하지 않습니다.
-python manage.py lolchess_meta_crawl --season 18
+python manage.py lolchess_meta_crawl 
 
 # DB를 변경하지 않고 참조 검증만 실행할 수 있습니다.
-python manage.py lolchess_meta_crawl --season 18 --dry-run
+python manage.py lolchess_meta_crawl --dry-run
 
 # 세 사이트(lolchess.gg, OP.GG, tactics.tools)를 한 번에 수집합니다.
 # 기존 DB 및 사이트 간 Jaccard 0.85 이상인 덱을 제외합니다.
@@ -101,7 +101,7 @@ Chrome 및 호환되는 ChromeDriver가 필요합니다. 이름·설명·이미�
 갱신되므로 로컬 이미지 다운로드와 CDN 업로드 명령을 다시 실행해야 합니다.
 재수집 저장은 이름 기준으로 갱신하며, 과거 시즌 데이터 삭제는 수행하지 않습니다.
 
-시즌18 기초 데이터는 시너지 → 아이템 → 증강체 → 챔피언 순서로 수집합니다.
+기초 데이터는 시너지 → 아이템 → 증강체 → 챔피언 순서로 수집합니다.
 
 Linux 배포 환경의 메타 크롤러는 기존 Firefox/GeckoDriver 설정을 사용합니다.
 기본 경로는 `/usr/bin/firefox`, `/usr/local/bin/geckodriver`이며, 다르면

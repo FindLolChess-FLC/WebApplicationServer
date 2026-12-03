@@ -9,8 +9,9 @@ from Crawling.crawl.opgg_crawling import collect_opgg_meta
 from Crawling.crawl.tactics_crawling import collect_tactics_meta
 from Crawling.crawl.meta_details import sync_meta_details
 from Crawling.crawl.meta_storage import (name_key, promote_opgg_boards,
-                                        promote_stored_opgg_guides, save_records)
-from Crawling.utils import remove_duplicates_data
+                                        promote_stored_opgg_guides, resolve_variant_names,
+                                        save_records)
+from Crawling.utils import MAX_STAR, remove_duplicates_data
 from Meta.models import Champion, Item, LolMeta, LolMetaChampion
 
 
@@ -27,7 +28,7 @@ def valid_board(record):
     return (record.get('complete', True) and 5 <= len(slots) <= 28
             and len(locations) == len(set(locations))
             and all(1 <= location <= 28 for location in locations)
-            and all(1 <= slot['star'] <= 3 for slot in slots))
+            and all(1 <= slot['star'] <= MAX_STAR for slot in slots))
 
 
 def unique_meta_title(title, used):
@@ -77,6 +78,7 @@ class Command(BaseCommand):
 
         champions = {name_key(champion.name): champion for champion in Champion.objects.all()}
         prices = {name: champion.price for name, champion in champions.items()}
+        self.progress(f'같은 이름 챔피언 특성 구분 {resolve_variant_names(sources, champions)}개')
         for source, records in sources:
             if source == 'opgg':
                 self.progress(f'opgg: 전체 1성 배치 2성 보정 {promote_opgg_boards(records, prices)}개')

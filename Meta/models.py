@@ -6,7 +6,7 @@ from django.core.validators import MinValueValidator, MaxValueValidator
 
 class Synergy(models.Model):
     name = models.CharField(max_length=15)
-    effect = models.CharField(max_length=500)
+    effect = models.CharField(max_length=1000)
     sequence = ArrayField(
         models.CharField(max_length=20), 
         blank=True,
@@ -62,8 +62,10 @@ class ItemImg(models.Model):
 
 class Champion(models.Model):
     name = models.CharField(max_length=255)
-    price = models.IntegerField(validators=[MinValueValidator(0), MaxValueValidator(6)]) 
+    price = models.IntegerField(validators=[MinValueValidator(0), MaxValueValidator(7)])
     synergy = models.ManyToManyField(Synergy, blank=True)
+    # 시즌 19부터 일부 챔피언은 해금 조건을 충족해야 상점에 등장한다.
+    unlock = models.CharField(max_length=300, blank=True, default='')
 
     def __str__(self):
         return self.name

@@ -1,9 +1,11 @@
 """Use the deployment server's original headless Firefox setup on Linux."""
 import os
+import re
 import sys
 from pathlib import Path
 
 from selenium import webdriver
+from selenium.webdriver.common.by import By
 from selenium.webdriver.chrome.service import Service as ChromeService
 from selenium.webdriver.firefox.options import Options as FirefoxOptions
 from selenium.webdriver.firefox.service import Service as FirefoxService
@@ -11,6 +13,14 @@ from selenium.webdriver.firefox.service import Service as FirefoxService
 
 def _is_linux():
     return sys.platform.startswith('linux')
+
+
+def require_season_page(driver, season, label):
+    """lolchess.gg stat pages now title their h2 '통계'; the tab title still names the set."""
+    pattern = rf'시즌\s*{season}\s*(?:\(세트\s*{season}\)\s*)?{label}'
+    headings = (heading.text for heading in driver.find_elements(By.TAG_NAME, 'h2'))
+    if not any(re.search(pattern, str(text)) for text in (*headings, driver.title)):
+        raise ValueError(f'요청한 시즌{season} 페이지가 아닙니다: {driver.current_url}')
 
 
 def create_driver(chrome_options, *, headless=True, driver_factory=None,

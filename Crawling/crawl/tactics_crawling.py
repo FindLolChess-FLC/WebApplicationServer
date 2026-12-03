@@ -13,20 +13,25 @@ URL = 'https://tactics.tools/ko/team-compositions'
 CARD_SELECTOR = '.tc-summary-wrap'
 CARD_SCRIPT = r"""
 return Array.from(document.querySelectorAll('.tc-summary-wrap')).map(card => {
-    const images = Array.from(card.querySelectorAll('img[alt]'))
-        .filter(image => image.parentElement.className.includes('mx-[3px]'));
+    // Each unit slot holds the portrait (some wrapped with an unlock badge) and an
+    // absolutely positioned item row.
+    const units = Array.from(card.querySelectorAll('div[class*="mx-[3px]"]'));
     return {
         title: card.querySelector('.text-lg.pl-1')?.textContent.trim(),
         tips: Array.from(card.querySelectorAll(
             'div.flex.flex-col.gap-2.text-sm.font-montserrat.font-medium > div > .truncate'
         ), tag => tag.textContent.trim()).filter(Boolean),
-        champions: images.map(image => ({
-            name: image.alt,
-            star: 0,
-            location: 0,
-            items: Array.from(image.parentElement.querySelectorAll('img[alt]'))
-                .filter(item => item !== image).map(item => item.alt),
-        })),
+        champions: units.map(unit => {
+            const items = Array.from(unit.querySelectorAll('.absolute img[alt]'));
+            const portrait = Array.from(unit.querySelectorAll('img[alt]'))
+                .find(image => image.alt && !items.includes(image));
+            return {
+                name: portrait?.alt,
+                star: 0,
+                location: 0,
+                items: items.map(item => item.alt),
+            };
+        }),
         complete: false,
     };
 });

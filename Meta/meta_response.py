@@ -17,6 +17,8 @@ def _key(name):
 
 def _synergies(roster, synergies):
     counts = Counter()
+    # Emblem items keep the spaced name ('비치 팝 상징'); synergy names are stored without spaces.
+    by_key = {_key(name): name for name in synergies}
     for champion, items in roster:
         champion_name = _key(champion.name)
         for synergy in champion.synergy.all():
@@ -25,8 +27,8 @@ def _synergies(roster, synergies):
             counts[synergy.name] += 2 if doubled else 1
         for item in items:
             if '상징' in item.name:
-                name = item.name.replace('상징', '').strip()
-                if name in synergies:
+                name = by_key.get(_key(item.name.replace('상징', '')))
+                if name:
                     counts[name] += 1
     data = {}
     for name, number in counts.items():
