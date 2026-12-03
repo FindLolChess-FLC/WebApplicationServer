@@ -1,40 +1,30 @@
 # 작성한 메타 설명을 배포 DB에 반영하기
 
-이번 전달 파일은 `Crawling/data/meta_guides.json`이며 76개 설명을 포함한다. DB 접속 정보·계정·로컬 DB ID는 포함하지 않는다. 기존 MetaGuide 모델을 사용하므로 이 기능 때문에 새 마이그레이션을 만들 필요는 없다. 배포 DB에는 기존 MetaGuide 마이그레이션이 이미 적용돼 있어야 한다.
+이번 전달 파일은 `Crawling/data/meta_guides.json`이며 세트 19 설명 25개를 포함한다(세트 18 설명은 폐기). DB 접속 정보·계정·로컬 DB ID는 포함하지 않는다.
 
-## 2026-11-22 갱신 적용
+## 2026-12-03 세트 19 전환
 
-OP.GG 덱 상세 페이지에서 배치·별·레벨을 읽도록 `meta_crawl`이 바뀌었다. 서버에서도 메타 수집을 먼저 실행해야 신규 덱이 생기고, 그 뒤 설명을 가져와야 연결된다. 로컬은 메타 116개, 작성 설명 76개다.
+로컬에서 한 작업은 [세트 19 전환 기록](meta-refresh-2026-12-03.md)에 있다. 서버에는 아직 반영하지 않았다.
 
 ```bash
 cd ~/srv/WebApplicationServer
 source ~/venv/bin/activate
 git pull --ff-only origin deploy
+python manage.py showmigrations Meta          # 먼저 읽기 전용으로 확인
+python manage.py migrate Meta                 # 0013(시너지 설명 1000자·7코스트), 0014(챔피언 해금 조건)
+python manage.py data_crawl                   # 세트 19 기초 데이터, Cloudinary URL 조회만 함
 python manage.py meta_crawl --dry-run
 python manage.py meta_crawl
 python manage.py import_meta_guides --update --dry-run
 python manage.py import_meta_guides --update
+sudo systemctl restart uwsgi                  # API 응답 코드(상징 계산, 챔피언 unlock)가 바뀜
 ```
 
-- 관리 명령 코드만 바뀌었으므로 uWSGI·Nginx 재시작과 새 마이그레이션은 필요 없다.
-- `meta_crawl` 마지막 단계에서 예전에 저장된 OP.GG 레벨 배치 중 전부 1성인 것을 2성으로 보정한다. 이번 수집에서 새로 쓴 OP.GG 배치는 제외된다.
-- OP.GG 상세 페이지를 덱마다 한 번씩 순서대로 요청하므로 OP.GG 단계가 이전보다 오래 걸린다.
+- **마이그레이션:** 서버에 따로 만든 `0013_merge_*`가 있으면 이번 `0013`과 갈라질 수 있다. `showmigrations`로 먼저 확인하고, 갈라지면 서버에서 병합 마이그레이션이 필요하다.
+- **`clear_db`를 서버에서 실행하지 않는다.** 이 명령은 사용자 댓글·반응까지 지운다. `data_crawl`은 이름 기준으로 갱신만 하므로, 세트 18에만 있던 챔피언·아이템·증강은 서버 DB에 남는다.
+- **세트 18 메타 정리:** 로컬은 세트 18 메타 116개를 지운 뒤 세트 19 메타를 저장했다. 서버의 세트 18 메타를 어떻게 정리할지(즐겨찾기·댓글이 연결된 메타 포함)는 서버 데이터를 확인한 뒤 정한다. 정리하지 않으면 API 목록에 세트 18 덱이 세트 19 덱과 섞인다.
 - 서버의 수집 시점이 다르면 신규 덱 제목·개수가 달라 일부 설명이 연결되지 않을 수 있다. 남은 빈 설명은 아래 "서버에 남은 빈 설명 작성하기"를 따른다.
-
-## 2026-10-31 갱신 적용
-
-신규 메타까지 가져오려면 설명 가져오기 전에 기존 메타 수집 명령을 실행한다. 로컬 DB는 신규 메타 14개를 포함한 96개이며 작성 설명 파일은 62개다. 서버 데이터와 수집 시점이 다르면 적용 개수도 달라질 수 있다.
-
-```bash
-cd ~/srv/WebApplicationServer
-source ~/venv/bin/activate
-git pull --ff-only origin deploy
-python manage.py meta_crawl
-python manage.py import_meta_guides --update --dry-run
-python manage.py import_meta_guides --update
-```
-
-메타와 설명 DB만 변경하므로 재시작이나 새 마이그레이션은 필요하지 않다. Linux Firefox·GeckoDriver 설정은 기존 그대로 사용한다. 수집 시 필요한 기초 챔피언·아이템이 없으면 해당 덱은 제외되므로 로그의 참조 누락을 확인한다. 이번 로컬에서는 깊은숲 수호자 참조가 없어 롤체지지 나무정령 이즈리얼 한 구성을 제외했고, OP.GG에서 배치가 확인된 별도 변형은 저장했다.
+- Linux Firefox·GeckoDriver 설정은 그대로 사용한다.
 
 ## 전달
 
@@ -72,7 +62,7 @@ python manage.py import_meta_guides --update
 
 서버 체크아웃이 deploy 브랜치인지 먼저 확인한다. 다른 브랜치라면 작업 내용을 확인한 뒤 deploy로 전환한다. Git pull이 충돌·로컬 변경 때문에 실패하면 이후 명령을 진행하기 전에 해당 상태를 해결한다.
 
-출력은 `적용 N개 / 건너뜀 N개` 한 줄만 표시한다. `--dry-run`은 DB에 저장하지 않고 `적용 예정 N개 / 건너뜀 N개`만 표시한다. 기본적으로 DB의 빈 설명 전체에 대해 76개 원본 중 적합한 설명을 찾는다. 하나의 원본을 여러 호환 덱에 사용할 수 있으므로 적용 수는 원본 수와 다를 수 있다. 매칭 기준은 변경하지 않았다.
+출력은 `적용 N개 / 건너뜀 N개` 한 줄만 표시한다. `--dry-run`은 DB에 저장하지 않고 `적용 예정 N개 / 건너뜀 N개`만 표시한다. 기본적으로 DB의 빈 설명 전체에 대해 25개 원본 중 적합한 설명을 찾는다. 하나의 원본을 여러 호환 덱에 사용할 수 있으므로 적용 수는 원본 수와 다를 수 있다. 매칭 기준은 변경하지 않았다.
 
 - 공백·문자 정규화와 수집 시 붙은 끝 번호를 고려한다. `Rush 9`처럼 운영을 뜻하는 숫자는 제거하지 않는다.
 - 배치 좌표와 일반 대체 아이템 차이는 허용한다. 대표 레벨 차이는 1 이내만 허용한다.
@@ -112,8 +102,8 @@ DB 설명만 추가하는 작업이므로 Nginx·uWSGI 재시작은 필요하지
 ## 수행한 로컬 검증
 
 - Django 시스템 검사 통과
-- 초기 파일 48개 항목의 형식 및 로컬 대표 보드 일치 확인
-- dry-run 및 실제 재실행에서 초기 저장된 48개를 모두 건너뛰고 기존 가이드 전체를 보존함을 확인
-- 변경된 매칭은 로컬 원본과 위치·아이템·레벨·상징·주력 성급을 바꾼 메모리 내 시나리오로 검증한다. Ubuntu 서버 DB는 직접 접근하지 않음
+- 세트 19 설명 25개의 형식과 로컬 대표 보드 일치 확인
+- `import_meta_guides`와 `--update` 재실행 모두 적용 예정 0개로, 기존 설명을 보존함을 확인
+- Ubuntu 서버 DB는 직접 접근하지 않음
 
 새 테스트 파일은 작성하지 않았다. Linux에서 동일한 관리 명령을 사용하는 구조이며 Firefox·Chromium 설정은 변경하지 않았다.
