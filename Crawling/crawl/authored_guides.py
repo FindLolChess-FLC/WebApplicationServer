@@ -7,6 +7,8 @@ from pathlib import Path
 
 from django.core.management.base import CommandError
 
+from Crawling.utils import MAX_STAR
+
 
 FORMAT = 'flc-meta-guides-v1'
 
@@ -174,7 +176,7 @@ def read_guides(path):
             locations = set()
             for slot in entry['board']:
                 if (not isinstance(slot['name'], str) or not slot['name'].strip()
-                        or type(slot['star']) is not int or not 1 <= slot['star'] <= 3
+                        or type(slot['star']) is not int or not 1 <= slot['star'] <= MAX_STAR
                         or type(slot['location']) is not int or not 1 <= slot['location'] <= 28
                         or slot['location'] in locations
                         or not isinstance(slot['items'], list) or len(slot['items']) > 3

@@ -13,6 +13,7 @@ from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
 
 from Crawling.crawl.browser import create_driver
+from Crawling.utils import CURRENT_SEASON, MAX_STAR
 
 
 URL = 'https://op.gg/ko/tft/meta-trends/comps'
@@ -78,7 +79,7 @@ def validate_record(record, *, min_units=5):
             raise ValueError(f'{record["title"]}: 잘못된 챔피언 배치 {slot}')
         if record.get('complete'):
             if (not 1 <= slot['location'] <= 28 or slot['location'] in locations
-                    or not 1 <= slot['star'] <= 3):
+                    or not 1 <= slot['star'] <= MAX_STAR):
                 raise ValueError(f'{record["title"]}: 잘못된 챔피언 배치 {slot}')
             locations.add(slot['location'])
         elif slot['location'] != 0 or slot['star'] != 0:
@@ -166,19 +167,28 @@ def _resolve(detail, value):
     return detail
 
 
-def apply_deck_detail(record, detail):
+def apply_deck_detail(record, detail, season=CURRENT_SEASON):
     """Fill a summary card with the deck's observed stars, items, displayed cells and levels."""
     data = detail['data']
     comp, guide = data['comp'], data['guide']
-    if data['generation'].get('set') != 18 or comp['name'].strip() != record['title']:
-        raise ValueError(f'{record["title"]}: 시즌 18 덱 상세 데이터가 아닙니다.')
+    if data['generation'].get('set') != season or comp['name'].strip() != record['title']:
+        raise ValueError(f'{record["title"]}: 시즌 {season} 덱 상세 데이터가 아닙니다.')
     positioning = guide.get('positioning') or {}
-    cells = {unit['unit']['name']: unit['cell'] for unit in positioning.get('units', [])
+    # Keyed by unit key: same-name variants (two Akali) have different keys.
+    cells = {unit['unit']['key']: unit['cell'] for unit in positioning.get('units', [])
              if positioning.get('available') and isinstance(unit.get('cell'), int)}
 
+    def trait_names(unit):
+        try:
+            return [''.join(_resolve(detail, trait)['name'].split())
+                    for trait in _resolve(detail, unit.get('traits') or [])]
+        except (KeyError, IndexError, TypeError, ValueError):
+            return []
+
     def slot(unit, items=()):
-        return {'name': unit['name'], 'location': cells[unit['name']] + 1, 'star': unit['star'],
-                'items': [_resolve(detail, item)['name'] for item in items]}
+        return {'name': unit['name'], 'location': cells[unit['key']] + 1, 'star': unit['star'],
+                'items': [_resolve(detail, item)['name'] for item in items],
+                'traits': trait_names(unit)}
 
     try:
         champions = [slot(unit, unit['items']) for unit in comp['units']]
@@ -188,21 +198,21 @@ def apply_deck_detail(record, detail):
     for stage in (guide.get('timeline') or {}).get('levels', []):
         ranked = sorted(stage['units'], key=lambda row: row['appearanceRate'], reverse=True)
         units = [row['unit'] for row in ranked if row['unit']['cost'] > 0][:stage['level']]
-        if len(units) == stage['level'] and all(unit['name'] in cells for unit in units):
+        if len(units) == stage['level'] and all(unit['key'] in cells for unit in units):
             guides.append({'level': stage['level'], 'content': '', 'stars_observed': True,
                            'champions': [slot(unit) for unit in units]})
     return {**record, 'champions': champions, 'complete': True, 'stars_observed': True,
             'default_level': comp['level'], 'guides': guides}
 
 
-def collect_deck_details(records, timeout):
+def collect_deck_details(records, timeout, season=CURRENT_SEASON):
     """Read each card's deck page in order; cards without displayed cells stay summaries."""
     detailed = []
     for record in records:
         if record.get('source_url'):
             response = requests.get(record['source_url'], timeout=timeout)
             response.raise_for_status()
-            record = apply_deck_detail(record, read_deck_detail(response.text))
+            record = apply_deck_detail(record, read_deck_detail(response.text), season)
             for guide in record.get('guides', []):
                 validate_record({'title': record['title'], 'complete': True,
                                  'champions': guide['champions']}, min_units=1)
@@ -210,15 +220,15 @@ def collect_deck_details(records, timeout):
     return detailed
 
 
-def collect_opgg_summaries(timeout):
+def collect_opgg_summaries(timeout, season=CURRENT_SEASON):
     response = requests.get(URL, timeout=timeout)
     response.raise_for_status()
     parser = _CompSummaryParser(response.url)
     parser.feed(response.text)
     parser.close()
-    if parser.records and not re.search(r'<title>[^<]*시즌 18\b', response.text):
-        raise ValueError('OP.GG 시즌 18 페이지가 아닙니다.')
-    return collect_deck_details(parser.records, timeout)
+    if parser.records and not re.search(rf'<title>[^<]*시즌 {season}\b', response.text):
+        raise ValueError(f'OP.GG 시즌 {season} 페이지가 아닙니다.')
+    return collect_deck_details(parser.records, timeout, season)
 
 
 def collect_level_guides(driver, card, timeout):
@@ -245,11 +255,11 @@ def collect_level_guides(driver, card, timeout):
     return guides
 
 
-def collect_opgg_meta(*, headless=True, timeout=30, driver_factory=None):
+def collect_opgg_meta(*, season=CURRENT_SEASON, headless=True, timeout=30, driver_factory=None):
     """Read current summary cards, with Selenium for the legacy layout."""
     if driver_factory is None:
         try:
-            summaries = collect_opgg_summaries(timeout)
+            summaries = collect_opgg_summaries(timeout, season)
         except requests.RequestException:
             summaries = []
         if summaries:
@@ -279,8 +289,8 @@ def collect_opgg_meta(*, headless=True, timeout=30, driver_factory=None):
                     lambda d: d.find_elements(By.CSS_SELECTOR, CARD_SELECTOR))
             except TimeoutException as exc:
                 raise ValueError(f'OP.GG 덱 목록을 찾지 못했습니다: {driver.title} ({driver.current_url})') from exc
-            if '시즌 18' not in driver.title:
-                raise ValueError(f'OP.GG 시즌 18 페이지가 아닙니다: {driver.title}')
+            if f'시즌 {season}' not in driver.title:
+                raise ValueError(f'OP.GG 시즌 {season} 페이지가 아닙니다: {driver.title}')
             count = len(driver.find_elements(By.CSS_SELECTOR, CARD_SELECTOR))
             records = []
             for index in range(count):

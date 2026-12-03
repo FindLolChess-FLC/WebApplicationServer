@@ -3,6 +3,7 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
 from Crawling.crawl.lolchess_crawling import collect_lolchess_meta
+from Crawling.utils import CURRENT_SEASON
 from Crawling.crawl.meta_details import sync_meta_details
 from Crawling.crawl.meta_storage import name_key, save_records
 from Meta.models import Champion, Item
@@ -12,7 +13,7 @@ class Command(BaseCommand):
     help = '기존 기초 데이터를 사용해 롤체지지 메타·설명·레벨 배치를 저장합니다.'
 
     def add_arguments(self, parser):
-        parser.add_argument('--season', type=int, default=18)
+        parser.add_argument('--season', type=int, default=CURRENT_SEASON)
         parser.add_argument('--dry-run', action='store_true')
 
     def handle(self, *args, **options):

@@ -10,9 +10,9 @@ from selenium import webdriver
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
 
-from Crawling.crawl.browser import create_driver
+from Crawling.crawl.browser import create_driver, require_season_page
 
-from Crawling.utils import item_translation
+from Crawling.utils import CURRENT_SEASON, item_translation
 
 
 ITEM_REFS_SCRIPT = r"""
@@ -143,7 +143,7 @@ def build_records(cards, components):
     return records
 
 
-def collect_items(season=18, *, headless=True, timeout=30):
+def collect_items(season=CURRENT_SEASON, *, headless=True, timeout=30):
     if isinstance(season, bool) or not isinstance(season, int) or season < 1:
         raise ValueError('시즌은 양의 정수여야 합니다.')
     options = webdriver.ChromeOptions()
@@ -206,9 +206,7 @@ def collect_items(season=18, *, headless=True, timeout=30):
 
 
 def _validate_season(driver, season):
-    headings = driver.find_elements(By.TAG_NAME, 'h2')
-    if not any(re.search(rf'시즌\s+{season}\s+아이템', heading.text) for heading in headings):
-        raise ValueError(f'요청한 시즌{season} 페이지가 아닙니다: {driver.current_url}')
+    require_season_page(driver, season, '아이템')
 
 
 def save_items(records):
@@ -230,7 +228,7 @@ def save_items(records):
             )
 
 
-def item_crawling(season=18, *, dry_run=False, headless=True):
+def item_crawling(season=CURRENT_SEASON, *, dry_run=False, headless=True):
     records = collect_items(season, headless=headless)
     if not dry_run:
         save_items(records)

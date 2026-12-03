@@ -11,6 +11,7 @@ from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
 from Crawling.crawl.guide_text import guide_text
+from Crawling.utils import CURRENT_SEASON, MAX_STAR
 
 
 API_BASE_URL = 'https://tft.dakgg.io/api/v1'
@@ -51,10 +52,12 @@ def build_slots(slots, champions, items):
             'is_summon': champion.get('isHidden', False)
                          and champion.get('cost', [None])[0] == 0,
             'image_url': champion['imageUrl'],
+            # Lets same-name variants (e.g. two Akali) be told apart by trait.
+            'traits': champion.get('trait_names', []),
         })
     locations = [slot['location'] for slot in result]
     if (len(locations) != len(set(locations))
-            or any(not 1 <= slot['location'] <= 28 or not 1 <= slot['star'] <= 3
+            or any(not 1 <= slot['location'] <= 28 or not 1 <= slot['star'] <= MAX_STAR
                    for slot in result)):
         raise ValueError('lolchess.gg 배치 위치 또는 별 정보가 올바르지 않습니다.')
     return result
@@ -86,7 +89,7 @@ def _query_data(queries, key):
     raise ValueError(f'lolchess.gg 응답에 {key} 데이터가 없습니다.')
 
 
-def build_lolchess_records(champion_refs, item_refs, guide_data, season=18):
+def build_lolchess_records(champion_refs, item_refs, guide_data, season=CURRENT_SEASON):
     expected_season = f'set{season}'
     if champion_refs['season'] != expected_season or item_refs['season'] != expected_season:
         raise ValueError(f'lolchess.gg 데이터가 {expected_season}이 아닙니다.')
@@ -118,7 +121,7 @@ def build_lolchess_records(champion_refs, item_refs, guide_data, season=18):
     return records
 
 
-def parse_lolchess_meta(html, season=18):
+def parse_lolchess_meta(html, season=CURRENT_SEASON):
     """Read previously captured server-rendered pages with the same board parser."""
     parser = _NextDataParser()
     parser.feed(html)
@@ -130,13 +133,19 @@ def parse_lolchess_meta(html, season=18):
                                  _query_data(queries, 'getGuideDecks'), season)
 
 
-def collect_lolchess_meta(season=18, *, timeout=30, include_details=False, workers=5):
+def collect_lolchess_meta(season=CURRENT_SEASON, *, timeout=30, include_details=False, workers=5):
     params = {'hl': 'ko', 'season': f'set{season}'}
     champion_refs = fetch_lolchess_json('data/champions', params=params, timeout=timeout)
     item_refs = fetch_lolchess_json('data/items', params=params, timeout=timeout)
+    trait_refs = fetch_lolchess_json('data/traits', params=params, timeout=timeout)
     guides = fetch_lolchess_json('guide-decks',
                                 params={'q': 'live', 'hl': 'ko', 'newSet': 1},
                                 timeout=timeout)
+    trait_names = {trait['key']: ''.join(trait.get('name', '').split())
+                   for trait in trait_refs.get('traits', [])}
+    for champion in champion_refs['champions']:
+        champion['trait_names'] = [trait_names[key] for key in champion.get('traits') or []
+                                   if key in trait_names]
     records = build_lolchess_records(champion_refs, item_refs, guides, season)
     if include_details:
         attach_guides(records, champion_refs, item_refs, timeout=timeout, workers=workers)
