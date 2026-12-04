@@ -18,6 +18,8 @@ python manage.py meta_crawl --dry-run
 python manage.py meta_crawl
 python manage.py import_meta_guides --update --dry-run
 python manage.py import_meta_guides --update
+python manage.py team_code --dry-run
+python manage.py team_code                    # 덱마다 "팀 코드: ..." 슈퍼관리자 댓글 1개
 sudo systemctl restart uwsgi                  # API 응답 코드(상징 계산, 챔피언 unlock)가 바뀜
 ```
 
