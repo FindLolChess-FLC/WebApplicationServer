@@ -1,6 +1,7 @@
 """Write each meta's team planner code as one superadmin comment."""
 import json
 import re
+from collections import Counter
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
@@ -25,14 +26,24 @@ def load_slots(path=SLOTS_PATH):
     return slots, data['version'], data['suffix']
 
 
+def is_summon(champion):
+    """Summons (봉고, 지옥의 우상 ...) have no traits; the server keeps their price at 1."""
+    return champion.price == 0 or not champion.synergy.all()
+
+
 def team_code(placements, slots, version, suffix):
-    """One number per placed shop champion in board order; None if any number is unknown."""
-    numbers = [slots.get(name_key(placed.champion.name))
-               for placed in sorted(placements, key=lambda placed: placed.location)
-               if placed.champion.price > 0]
-    if not numbers or None in numbers or len(numbers) > 10:
-        return None
-    return version + ''.join(numbers + ['000'] * (10 - len(numbers))) + suffix
+    """Return (code, unknown names): one number per placed shop champion in board order.
+
+    The code is None when any champion has no confirmed number.
+    """
+    names = [placed.champion.name
+             for placed in sorted(placements, key=lambda placed: placed.location)
+             if not is_summon(placed.champion)]
+    numbers = [slots.get(name_key(name)) for name in names]
+    unknown = [name for name, number in zip(names, numbers) if number is None]
+    if not numbers or unknown or len(numbers) > 10:
+        return None, unknown
+    return version + ''.join(numbers + ['000'] * (10 - len(numbers))) + suffix, unknown
 
 
 class Command(BaseCommand):
@@ -51,9 +62,12 @@ class Command(BaseCommand):
             raise CommandError('댓글을 작성할 슈퍼관리자 계정이 없습니다.')
 
         made, skipped, changed = 0, [], 0
+        unknown_names = Counter()
         with transaction.atomic():
-            for meta in LolMeta.objects.order_by('pk').prefetch_related('lolmetachampion_set__champion'):
-                code = team_code(meta.lolmetachampion_set.all(), slots, version, suffix)
+            for meta in LolMeta.objects.order_by('pk').prefetch_related(
+                    'lolmetachampion_set__champion__synergy'):
+                code, unknown = team_code(meta.lolmetachampion_set.all(), slots, version, suffix)
+                unknown_names.update(set(unknown))
                 existing = list(Comment.objects.filter(lol_meta=meta, writer=writer,
                                                        content__startswith=PREFIX).order_by('pk'))
                 if code is None:
@@ -79,3 +93,6 @@ class Command(BaseCommand):
             f'팀 코드 {made}개 / {action} {changed}개 / 번호 없는 챔피언으로 건너뜀 {len(skipped)}개'))
         if skipped:
             self.stdout.write('건너뜀: ' + ', '.join(skipped))
+        if unknown_names:
+            self.stdout.write('번호 없는 챔피언(덱 수): ' + ', '.join(
+                f'{name}({count})' for name, count in unknown_names.most_common()))
