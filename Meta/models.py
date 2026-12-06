@@ -86,6 +86,8 @@ class LolMeta(models.Model):
     reroll_lv = models.IntegerField(default=0)
     default_level = models.PositiveSmallIntegerField(
         default=8, validators=[MinValueValidator(1), MaxValueValidator(10)])
+    # 게임 팀 플래너 코드. 번호를 모르는 챔피언이 있으면 비워 둔다.
+    team_code = models.CharField(max_length=64, blank=True, default='')
 
     def __str__(self):
         return self.title
