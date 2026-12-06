@@ -18,6 +18,8 @@ python manage.py meta_crawl --dry-run
 python manage.py meta_crawl
 python manage.py import_meta_guides --update --dry-run
 python manage.py import_meta_guides --update
+python manage.py import_level_boards --dry-run   # 레벨 보드가 없던 25개 덱의 5~10레벨 보드 125개
+python manage.py import_level_boards
 python manage.py team_code --dry-run          # meta_crawl이 팀 코드도 함께 만든다. 단독 재생성용
 python manage.py reroll_level --dry-run       # meta_crawl이 리롤 레벨도 다시 계산한다. 크롤링 없이 단독 재계산용
 sudo systemctl restart uwsgi                  # API 응답 코드(상징 계산, 챔피언 unlock)가 바뀜
@@ -36,6 +38,10 @@ sudo systemctl restart uwsgi                  # API 응답 코드(상징 계산,
 - `Crawling/management/commands/export_meta_guides.py`
 - `Crawling/management/commands/import_meta_guides.py`
 - `Crawling/data/meta_guides.json`
+- `Crawling/crawl/level_boards.py`
+- `Crawling/management/commands/export_level_boards.py`
+- `Crawling/management/commands/import_level_boards.py`
+- `Crawling/data/meta_level_boards.json`
 
 추후 로컬에서 작성 설명을 추가하면 다음 명령으로 전달 파일을 다시 만든다.
 
@@ -87,6 +93,16 @@ python manage.py import_meta_guides --strict --dry-run
 
 원본에 없는 덱이나 주력·상징·증강 조건이 다른 덱은 남을 수 있다. 무조건 모든 덱을 연결하는 기능은 아니다.
 
+## 레벨별 보드 전달 (2026-12-06)
+
+수집한 레벨별 보드가 하나도 없던 덱 25개에 대표 레벨을 제외한 5~10레벨 보드 125개를 [레벨별 덱 전환 기준](level-progression.md)으로 작성했다. `MetaGuide(source='ai', level>0)`에 `champions`만 저장하고 설명(content)은 비운다. 전달 파일은 `Crawling/data/meta_level_boards.json`(형식 `flc-level-boards-v1`)이다.
+
+- `import_level_boards`는 제목과 대표 배치(챔피언·성급·위치·아이템)가 완전히 같은 덱에만 적용한다. 서버 수집 결과가 달라 대표 배치가 바뀌면 `일치 덱 없음`으로 출력하고 건너뛴다.
+- 대표 레벨, 다른 출처 보드가 이미 있는 레벨, DB에 없는 챔피언이 들어간 레벨은 건너뛴다. 기존 `ai` 보드는 파일 내용으로 갱신한다.
+- 출력은 `적용: 생성 N개 / 갱신 N개 / 건너뜀 N개 / 일치 덱 없음 N개`다. 하나의 트랜잭션으로 저장하며 `--dry-run`은 롤백한다.
+- 로컬에서 보드를 수정하면 `.\venv\Scripts\python.exe manage.py export_level_boards`로 전달 파일을 다시 만든다.
+- 로컬 검증: 25개 덱 125개 생성, 재실행 시 생성·갱신 0개, 레벨 보드가 없는 덱 0개, `metasearch`의 `level` 파라미터로 해당 보드와 `available_levels` 5~10 응답 확인.
+- DB 데이터만 추가하므로 uWSGI 재시작은 필요 없다.
 ## 서버에 남은 빈 설명 작성하기
 
 서버의 실제 구성이 로컬과 다르거나 원본 설명에 없는 덱이면 분석 자료를 내보낸다.
