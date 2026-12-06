@@ -18,23 +18,69 @@ def save_records(records, champions, items):
         for record in records:
             meta, _ = LolMeta.objects.get_or_create(title=record['title'])
             LolMetaChampion.objects.filter(meta=meta).delete()
-            stars_by_cost = Counter()
-            unit_count = 0
+            placements = []
             for slot in record['champions']:
                 champion = champions[name_key(slot['name'])]
                 placed = LolMetaChampion.objects.create(
                     meta=meta, champion=champion,
                     star=slot['star'], location=slot['location'])
                 placed.item.set([items[name_key(name)] for name in slot['items']])
-                if champion.price > 0:
-                    unit_count += 1
-                    stars_by_cost[champion.price] += slot['star']
-            max_stars = max(stars_by_cost.values())
-            dominant_cost = max(cost for cost, stars in stars_by_cost.items()
-                                if stars == max_stars)
-            meta.reroll_lv = reroll_lv(dominant_cost)
+                placements.append(placed)
+            unit_count = sum(not is_summon(placed.champion) for placed in placements)
             meta.default_level = record.get('default_level', min(10, max(1, unit_count)))
+            meta.reroll_lv = recommend_reroll_lv(placements, meta.default_level, meta.title)
             meta.save(update_fields=['reroll_lv', 'default_level'])
+
+
+def recommend_reroll_lv(placements, default_level, title=''):
+    """Level to roll down at for this board.
+
+    A 3-star shop unit means a reroll deck: roll at the level where its cost is most
+    likely (1→5, 2→6, 3→7, 4+→8), using the most expensive 3-star. Without one the deck
+    levels up: roll at its final level up to 8. Decks ending at 9-10 roll one level
+    below, unless a champion named in the title costs 5+ and carries 2+ damage items;
+    that carry is found at 9. Never above the deck's representative level.
+    """
+    from Crawling.crawl.authored_guides import DEFENSIVE_ITEMS
+
+    shop = [placed for placed in placements if not is_summon(placed.champion)]
+    three_star = [placed.champion.price for placed in shop if placed.star >= 3]
+    if three_star:
+        level = reroll_lv(max(three_star))
+    elif default_level <= 8:
+        level = default_level
+    else:
+        title_key = name_key(title)
+        high_value = any(
+            placed.champion.price >= 5 and name_key(placed.champion.name) in title_key
+            and sum(name_key(item.name) not in DEFENSIVE_ITEMS
+                    for item in placed.item.all()) >= 2
+            for placed in shop)
+        level = 9 if high_value else default_level - 1
+    return max(1, min(level, default_level))
+
+
+def apply_reroll_levels(*, dry_run=False):
+    """Recompute every meta's reroll level after default levels are final."""
+    changed = []
+    with transaction.atomic():
+        for meta in LolMeta.objects.order_by('pk').prefetch_related(
+                'lolmetachampion_set__champion__synergy', 'lolmetachampion_set__item'):
+            level = recommend_reroll_lv(meta.lolmetachampion_set.all(), meta.default_level,
+                                        meta.title)
+            if level == meta.reroll_lv:
+                continue
+            changed.append((meta.title, meta.reroll_lv, level))
+            if not dry_run:
+                meta.reroll_lv = level
+                meta.save(update_fields=['reroll_lv'])
+    return changed
+
+
+def reroll_level_summary(changed, *, dry_run=False):
+    action = '변경 예정' if dry_run else '변경'
+    return [f'리롤 레벨 {action} {len(changed)}개',
+            *(f'  {title}: {old} → {new}' for title, old, new in changed)]
 
 
 def resolve_variant_names(sources, champion_keys):

@@ -19,6 +19,7 @@ python manage.py meta_crawl
 python manage.py import_meta_guides --update --dry-run
 python manage.py import_meta_guides --update
 python manage.py team_code --dry-run          # meta_crawl이 팀 코드도 함께 만든다. 단독 재생성용
+python manage.py reroll_level --dry-run       # meta_crawl이 리롤 레벨도 다시 계산한다. 크롤링 없이 단독 재계산용
 sudo systemctl restart uwsgi                  # API 응답 코드(상징 계산, 챔피언 unlock)가 바뀜
 ```
 
