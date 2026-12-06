@@ -11,7 +11,11 @@ SOURCE = 'ai'
 def export_entries(metas):
     entries = []
     for meta in metas:
-        levels = {str(guide.level): guide.champions for guide in meta.guides.all()
+        # jsonb does not keep key order; fix it so exports diff cleanly.
+        levels = {str(guide.level): [{'name': slot['name'], 'star': slot['star'],
+                                      'location': slot['location'], 'items': slot['items']}
+                                     for slot in guide.champions]
+                  for guide in meta.guides.all()
                   if guide.source == SOURCE and guide.level > 0 and guide.champions}
         if levels:
             entries.append({'title': meta.title, 'default_level': meta.default_level,
