@@ -8,8 +8,9 @@ from Crawling.crawl.lolchess_crawling import collect_lolchess_meta
 from Crawling.crawl.opgg_crawling import collect_opgg_meta
 from Crawling.crawl.tactics_crawling import collect_tactics_meta
 from Crawling.crawl.meta_details import sync_meta_details
-from Crawling.crawl.meta_storage import (apply_team_codes, name_key, promote_opgg_boards,
-                                        promote_stored_opgg_guides, resolve_variant_names,
+from Crawling.crawl.meta_storage import (apply_reroll_levels, apply_team_codes, name_key,
+                                        promote_opgg_boards, promote_stored_opgg_guides,
+                                        reroll_level_summary, resolve_variant_names,
                                         save_records, team_code_summary)
 from Crawling.utils import MAX_STAR, remove_duplicates_data
 from Meta.models import Champion, Item, LolMeta, LolMetaChampion
@@ -159,6 +160,9 @@ class Command(BaseCommand):
                 self.progress('저장된 opgg 레벨 배치 2성 보정 '
                               f'{promote_stored_opgg_guides(prices, synced)}개')
                 self.progress('[7/7] 상세 설명·레벨 배치 DB 반영 완료')
+                # 대표 레벨이 롤체지지 값으로 바뀐 뒤 리롤 레벨을 다시 계산한다.
+                for line in reroll_level_summary(apply_reroll_levels()):
+                    self.progress(line)
                 for line in team_code_summary(apply_team_codes()):
                     self.progress(line)
         except (OSError, KeyError, ValueError) as exc:
