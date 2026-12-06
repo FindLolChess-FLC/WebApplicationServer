@@ -61,15 +61,16 @@ class GoogleSigInView(APIView):
         operation_summary='구글 콜백',
         operation_id='구글_콜백',
         tags=['소셜 로그인'],
+        manual_parameters=[
+            openapi.Parameter('code', openapi.IN_QUERY, type=openapi.TYPE_STRING, required=True,
+                              description='구글 로그인 후 전달되는 인가 코드'),
+        ],
         responses={
-            200: openapi.Response(
-            description='성공적으로 요청을 처리했습니다.'
-            ),
+            200: None,  # drf_yasg가 GET에 붙이는 기본 200 제거
             302: openapi.Response(
-                description='구글 로그인 성공 또는 실패 시 리다이렉트됩니다.',
-                examples={
-                    'text/html': '리다이렉트 URL로 이동합니다.'
-                },
+                description=('구글 인증 후 프론트엔드 주소로 리다이렉트합니다. 성공: '
+                             '?token=<access>[&nickname=<새 닉네임>&message=<안내>], '
+                             '실패: ?message=올바르지 않은 인증 코드입니다.&error=<오류>'),
             ),
         }
     )
@@ -162,15 +163,16 @@ class KakaoSigninView(APIView):
         operation_summary='카카오 콜백',
         operation_id='카카오_콜백',
         tags=['소셜 로그인'],
+        manual_parameters=[
+            openapi.Parameter('code', openapi.IN_QUERY, type=openapi.TYPE_STRING, required=True,
+                              description='카카오 로그인 후 전달되는 인가 코드'),
+        ],
         responses={
-            200: openapi.Response(
-            description='성공적으로 요청을 처리했습니다.'
-            ),
+            200: None,  # drf_yasg가 GET에 붙이는 기본 200 제거
             302: openapi.Response(
-                description='카카오 로그인 성공 또는 실패 시 리다이렉트됩니다.',
-                examples={
-                    'text/html': '리다이렉트 URL로 이동합니다.'
-                },
+                description=('카카오 인증 후 프론트엔드 주소로 리다이렉트합니다. 성공: '
+                             '?token=<access>[&nickname=<새 닉네임>&message=<안내>], '
+                             '실패: ?message=올바르지 않은 인증 코드입니다.&error=<오류>'),
             ),
         }
     )
@@ -266,15 +268,18 @@ class NaverSigninView(APIView):
         operation_summary='네이버 콜백',
         operation_id='네이버_콜백',
         tags=['소셜 로그인'],
+        manual_parameters=[
+            openapi.Parameter('code', openapi.IN_QUERY, type=openapi.TYPE_STRING, required=True,
+                              description='네이버 로그인 후 전달되는 인가 코드'),
+            openapi.Parameter('state', openapi.IN_QUERY, type=openapi.TYPE_STRING, required=True,
+                              description='로그인 URL 발급 때 넣은 state 값'),
+        ],
         responses={
-            200: openapi.Response(
-            description='성공적으로 요청을 처리했습니다.'
-            ),
+            200: None,  # drf_yasg가 GET에 붙이는 기본 200 제거
             302: openapi.Response(
-                description='네이버 로그인 성공 또는 실패 시 리다이렉트됩니다.',
-                examples={
-                    'text/html': '리다이렉트 URL로 이동합니다.'
-                },
+                description=('네이버 인증 후 프론트엔드 주소로 리다이렉트합니다. 성공: '
+                             '?token=<access>[&nickname=<새 닉네임>&message=<안내>], '
+                             '실패: ?message=올바르지 않은 인증 코드입니다.&error=<오류>'),
             ),
         }
     )

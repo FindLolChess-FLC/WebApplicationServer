@@ -12,7 +12,11 @@ from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
 
 from User.permission import IsAuthenticatedAndTokenVerified
-from .schema import lol_meta_schema, champion_response_schema, level_parameter
+from .schema import (augmenter_schema, auth_header, auth_responses, champion_response_schema,
+                     champion_schema, comment_result_schema, comment_schema, fail_response,
+                     item_schema, level_parameter, lol_meta_schema, message_response,
+                     meta_results_schema, name_parameter, reaction_count_schema, reaction_schema,
+                     success_response, synergy_info_schema)
 from .utils import find_db
 from .meta_response import meta_response_data
 from rest_framework.exceptions import ValidationError
@@ -26,29 +30,12 @@ class ChampionSearchView(APIView):
         operation_summary='챔피언 조회',
         operation_id='기본_챔피언',
         tags=['기본'],
-        manual_parameters=[
-            openapi.Parameter(
-                'name',
-                openapi.IN_QUERY,
-                description='조회할 챔피언의 이름. 이 파라미터가 없으면 모든 챔피언을 조회합니다.',
-                type=openapi.TYPE_STRING,
-                required=False
-            )
-        ],
+        manual_parameters=[name_parameter('챔피언')],
         responses={
-            200: openapi.Response(
-                description='성공적으로 챔피언 정보를 조회했습니다.',
-                schema=ChampionSerializer,
-            ),
-            404: openapi.Response(
-                description='해당 챔피언 정보를 찾을 수 없습니다.',
-                examples={
-                    'application/json': {
-                        'resultcode': 'FAIL',
-                        'message': '해당하는 챔피언이 없습니다.'
-                    }
-                }
-            )
+            200: success_response(
+                '챔피언 정보를 조회했습니다. name이 있으면 data는 챔피언 1개, '
+                '없으면 코스트 내림차순 배열입니다(소환 유닛 포함).', champion_schema),
+            404: fail_response('해당 챔피언 정보를 찾을 수 없습니다.', '해당하는 챔피언이 없습니다'),
         }
     )
 
@@ -72,13 +59,13 @@ class ChampionSearchView(APIView):
 # 메타 사용 챔피언 조회
 class UseChampionSearchView(APIView):
     @swagger_auto_schema(
-        operation_description='사용 챔피언 조회',
         operation_summary='사용 챔피언 조회',
         operation_id='기본_사용 챔피언',
         tags=['기본'],
+        operation_description='메타 배치에 한 번 이상 쓰인 챔피언 이름 목록(중복 제거)',
         responses={
             200: openapi.Response(
-                description='성공적으로 챔피언 정보를 조회했습니다.',
+                description='사용 챔피언 이름을 조회했습니다.',
                 schema=champion_response_schema,
             )
         }
@@ -98,29 +85,12 @@ class SynergySearchView(APIView):
         operation_summary='시너지 조회',
         operation_id='기본_시너지',
         tags=['기본'],
-        manual_parameters=[
-            openapi.Parameter(
-                'name',
-                openapi.IN_QUERY,
-                description='조회할 시너지의 이름. 이 파라미터가 없으면 모든 시너지를 조회합니다.',
-                type=openapi.TYPE_STRING,
-                required=False
-            )
-        ],
+        manual_parameters=[name_parameter('시너지')],
         responses={
-            200: openapi.Response(
-                description='성공적으로 시너지 정보를 조회했습니다.',
-                schema=SynergySerializer,
-            ),
-            404: openapi.Response(
-                description='해당 시너지 정보를 찾을 수 없습니다.',
-                examples={
-                    'application/json': {
-                        'resultcode': 'FAIL',
-                        'message': '해당하는 시너지가 없습니다.'
-                    }
-                }
-            )
+            200: success_response(
+                '시너지 정보와 해당 시너지 챔피언 이름을 조회했습니다. name이 있으면 data는 '
+                '시너지 1개, 없으면 배열입니다.', synergy_info_schema),
+            404: fail_response('해당 시너지 정보를 찾을 수 없습니다.', '해당하는 시너지가 없습니다'),
         }
     )
 
@@ -155,29 +125,12 @@ class ItemSearchView(APIView):
         operation_summary='아이템 조회',
         operation_id='기본_아이템',
         tags=['기본'],
-        manual_parameters=[
-            openapi.Parameter(
-                'name',
-                openapi.IN_QUERY,
-                description='조회할 아이템의 이름. 이 파라미터가 없으면 모든 아이템을 조회합니다.',
-                type=openapi.TYPE_STRING,
-                required=False
-            )
-        ],
+        manual_parameters=[name_parameter('아이템')],
         responses={
-            200: openapi.Response(
-                description='성공적으로 아이템 정보를 조회했습니다.',
-                schema=ItemSerializer,
-            ),
-            404: openapi.Response(
-                description='해당 아이템 정보를 찾을 수 없습니다.',
-                examples={
-                    'application/json': {
-                        'resultcode': 'FAIL',
-                        'message': '해당하는 아이템이 없습니다.'
-                    }
-                }
-            )
+            200: success_response(
+                '아이템 정보를 조회했습니다. name이 있으면 data는 아이템 1개, 없으면 배열입니다.',
+                item_schema),
+            404: fail_response('해당 아이템 정보를 찾을 수 없습니다.', '해당하는 아이템이 없습니다'),
         }
     )
 
@@ -207,27 +160,16 @@ class AugmenterSearchView(APIView):
         tags=['기본'],
         manual_parameters=[
             openapi.Parameter(
-                'name',
-                openapi.IN_QUERY,
-                description='조회할 아이템의 이름. 이 파라미터가 없으면 모든 아이템을 조회합니다.',
-                type=openapi.TYPE_STRING,
-                required=False
-            )
+                'tier', openapi.IN_QUERY, type=openapi.TYPE_STRING, required=False,
+                description='이 티어의 증강체 배열을 반환합니다. name보다 우선합니다.'),
+            name_parameter('증강체'),
         ],
         responses={
-            200: openapi.Response(
-                description='성공적으로 증강체 정보를 조회했습니다.',
-                schema=AugmenterSerializer,
-            ),
-            404: openapi.Response(
-                description='해당 증강체 정보를 찾을 수 없습니다.',
-                examples={
-                    'application/json': {
-                        'resultcode': 'FAIL',
-                        'message': '해당하는 증강체가 없습니다.'
-                    }
-                }
-            )
+            200: success_response(
+                '증강체 정보를 조회했습니다. tier가 있거나 둘 다 없으면 배열(전체는 티어순), '
+                'name만 있으면 증강체 1개입니다.', augmenter_schema),
+            404: fail_response('해당 증강체 정보를 찾을 수 없습니다.',
+                               '해당하는 티어가 없습니다', '해당하는 증강체가 없습니다'),
         }
     )
 
@@ -303,8 +245,10 @@ class MetaSearchView(APIView):
             openapi.Parameter(
                 'type',
                 openapi.IN_QUERY,
-                description='type:best는 선호도가 가장 높은 상위 3개의 데이터를 반환하며, 타입이 없을 경우 전체 데이터를 반환합니다.',
+                description='best: 좋아요가 싫어요 이상인 메타 중 좋아요 상위 3개. '
+                            '생략하면 전체를 좋아요 내림차순으로 반환합니다.',
                 type=openapi.TYPE_STRING,
+                enum=['best'],
                 required=False
             ),
             openapi.Parameter(
@@ -317,8 +261,9 @@ class MetaSearchView(APIView):
             openapi.Parameter(
                 'page_size',
                 openapi.IN_QUERY,
-                description='한 페이지에 포함될 항목 수를 지정합니다. 기본값은 10입니다.',
+                description='한 페이지에 포함될 항목 수. 기본값 10, 최대 100입니다.',
                 type=openapi.TYPE_INTEGER,
+                maximum=100,
                 required=False
             )
         ],
@@ -327,6 +272,12 @@ class MetaSearchView(APIView):
                 description='성공적으로 메타 정보를 조회했습니다.',
                 schema=lol_meta_schema,
             ),
+            400: openapi.Response(
+                description='level이 1~10 정수가 아닙니다.',
+                examples={'application/json': {'level': 'level은 1~10 사이의 정수여야 합니다.'}}),
+            404: openapi.Response(
+                description='없는 페이지입니다.',
+                examples={'application/json': {'detail': '페이지가 유효하지 않습니다.'}}),
         }
     )
 
@@ -351,34 +302,36 @@ class MetaSearchView(APIView):
         return paginator.get_paginated_response(data)
     
     @swagger_auto_schema(
-        operation_description='메타 조회',
+        operation_description=(
+            '메타 ID 또는 키워드로 검색합니다. 페이지네이션 없이 결과 전체를 반환합니다.\n\n'
+            '- 첫 값이 숫자면 그 ID의 메타 1개를 찾습니다.\n'
+            '- 아니면 첫 키워드가 챔피언 이름(부분 일치)·시너지 이름(일치)·제목(부분 일치) 중 '
+            '하나에 맞는 메타를 찾고, 나머지 키워드는 챔피언(부분 일치)·시너지·제목(일치)으로 '
+            '좁힙니다. 공백은 무시하고도 비교합니다.'),
         operation_summary='메타 조회',
         operation_id='메타_메타',
         tags=['메타'],
         request_body=openapi.Schema(
         type=openapi.TYPE_OBJECT,
         properties={
-            'data': openapi.Schema(type=openapi.TYPE_STRING, description="조회할 메타 데이터, ','로 구분하여 입력. 예: '직스, 누누'"),
+            'data': openapi.Schema(
+                type=openapi.TYPE_STRING,
+                description="메타 ID 또는 ','로 구분한 키워드. 예: '809', '비에고, 학살자'"),
             'level': openapi.Schema(
                 type=openapi.TYPE_INTEGER, minimum=1, maximum=10,
                 description='선택할 배치 레벨. 생략하거나 자료가 없으면 각 메타의 대표 배치를 반환합니다.'),
         },
-        required=['data'],  
+        required=['data'],
     ),
         responses={
-            200: openapi.Response(
-                description='성공적으로 메타 정보를 조회했습니다.',
-                schema=lol_meta_schema,
-            ),
-            404: openapi.Response(
-                description='해당 메타 정보를 찾을 수 없습니다.',
-                examples={
-                    'application/json': {
-                        'resultcode': 'FAIL',
-                        'message': '해당하는 메타가 없습니다.'
-                    }
-                }
-            )
+            200: success_response('성공적으로 메타 정보를 조회했습니다.', meta_results_schema),
+            400: openapi.Response(
+                description='data가 비었거나 level이 1~10 정수가 아닙니다.',
+                examples={'application/json': [
+                    {'data': '검색할 ID 또는 키워드를 입력하세요.'},
+                    {'level': 'level은 1~10 사이의 정수여야 합니다.'},
+                ]}),
+            404: fail_response('해당 메타 정보를 찾을 수 없습니다.', '해당하는 메타가 없습니다.'),
         }
     )
     
@@ -410,35 +363,21 @@ class CheckReactionView(APIView):
         operation_id='리액션_조회',
         tags=['리액션'],
         manual_parameters=[
-            openapi.Parameter(
-                'Authorization',
-                openapi.IN_HEADER,
-                description="JWT 토큰이 필요합니다. 'Bearer <토큰>' 형식으로 입력하세요.",
-                type=openapi.TYPE_STRING,
-                required=True
-            ),
+            auth_header,
             openapi.Parameter(
                 'meta_id',
                 openapi.IN_QUERY,
                 description='조회할 메타 ID',
-                type=openapi.TYPE_STRING,
+                type=openapi.TYPE_INTEGER,
                 required=True
             ),
         ],
         responses={
-            200: openapi.Response(
-                description='성공적으로 메타 리액션 정보를 조회했습니다.',
-                schema=ReactionSerializer,
-            ),
-            400: openapi.Response(
-                description='잘못된 토큰 또는 아이디 입니다.',
-                examples={
-                    'application/json': {
-                        'resultcode': 'FAIL',
-                        'message': '잘못된 토큰 또는 아이디 입니다.'
-                    }
-                }
-            )
+            200: success_response(
+                '내 리액션을 조회했습니다. 리액션하지 않았으면 빈 배열입니다.',
+                openapi.Schema(type=openapi.TYPE_ARRAY, items=reaction_schema)),
+            400: fail_response('meta_id가 없습니다.', '잘못된 토큰 또는 아이디 입니다.'),
+            **auth_responses,
         }
     )
 
@@ -458,19 +397,11 @@ class CheckReactionView(APIView):
 class ReactionView(APIView):
     permission_classes = [IsAuthenticatedAndTokenVerified]
     @swagger_auto_schema(
-        operation_description='리액션 하기',
         operation_summary='리액션 하기',
         operation_id='리액션_하기',
         tags=['리액션'],
-        manual_parameters=[
-            openapi.Parameter(
-                'Authorization',
-                openapi.IN_HEADER,
-                description="JWT 토큰이 필요합니다. 'Bearer <토큰>' 형식으로 입력하세요.",
-                type=openapi.TYPE_STRING,
-                required=True
-            )
-        ],
+        operation_description='좋아요·싫어요를 누릅니다. 반대 리액션을 이미 눌렀다면 바꿉니다.',
+        manual_parameters=[auth_header],
         request_body=openapi.Schema(
         type=openapi.TYPE_OBJECT,
         properties={
@@ -480,40 +411,18 @@ class ReactionView(APIView):
             ),
             'action': openapi.Schema(
                 type=openapi.TYPE_STRING,
-                description='like 또는 dislike값을 입력해주세요.'
+                enum=['like', 'dislike'],
+                description='like 또는 dislike'
             )
         },
-        required=['id', 'action'], 
+        required=['id', 'action'],
     ),
         responses={
-            200: openapi.Response(
-                description='성공적으로 유저 리액션 정보를 조회했습니다.',
-                examples={
-                    'application/json': {
-                        'resultcode': 'SUCCESS',
-                        'likes': 'integer', 
-                        'dislikes': 'integer',
-                    }
-                }
-            ),
-            400: openapi.Response(
-                description='동일 리액션을 누를 시 이미 리액션을 눌렀습니다.',
-                examples={
-                    'application/json': {
-                        'resultcode': 'FAIL',
-                        'message': '이미 리액션을 눌렀습니다.'
-                    }
-                }
-            ),
-            404: openapi.Response(
-                description='해당하는 메타를 찾을 수 없습니다.',
-                examples={
-                    'application/json': {
-                        'resultcode': 'FAIL',
-                        'message': '해당하는 메타가 없습니다.'
-                    }
-                }
-            )
+            200: success_response('리액션을 반영하고 메타의 좋아요·싫어요 수를 반환합니다.',
+                                  reaction_count_schema),
+            400: fail_response('같은 리액션을 다시 눌렀습니다.', '이미 리액션을 눌렀습니다.'),
+            404: fail_response('해당하는 메타를 찾을 수 없습니다.', '해당하는 메타가 없습니다'),
+            **auth_responses,
         }
     )
 
@@ -575,19 +484,11 @@ class ReactionView(APIView):
 class DeleteReactionView(APIView):
     permission_classes = [IsAuthenticatedAndTokenVerified]
     @swagger_auto_schema(
-        operation_description='리액션 삭제, 쿼리파라미터 여러개로 조회 가능',
+        operation_description='내 리액션을 취소합니다.',
         operation_summary='리액션 삭제',
         operation_id='리액션_삭제',
         tags=['리액션'],
-        manual_parameters=[
-            openapi.Parameter(
-                'Authorization',
-                openapi.IN_HEADER,
-                description="JWT 토큰이 필요합니다. 'Bearer <토큰>' 형식으로 입력하세요.",
-                type=openapi.TYPE_STRING,
-                required=True
-            )
-        ],
+        manual_parameters=[auth_header],
         request_body=openapi.Schema(
         type=openapi.TYPE_OBJECT,
         properties={
@@ -599,33 +500,12 @@ class DeleteReactionView(APIView):
         required=['id'], 
     ),
         responses={
-            200: openapi.Response(
-                description='성공적으로 유저 리액션 정보를 조회했습니다.',
-                examples={
-                    'application/json': {
-                        'resultcode': 'SUCCESS',
-                        'likes': 'integer', 
-                        'dislikes': 'integer',
-                    }
-                }
-            ),
-            400: openapi.Response(
-                description='잘못된 접근 입니다.',
-                examples={
-                    'application/json': {
-                        'resultcode': 'FAIL',
-                        'message': '잘못된 접근 입니다.'
-                    }
-                }
-            ),
-            404: openapi.Response(
-                description='해당하는 메타를 찾을 수 없습니다.',
-                examples={
-                    'application/json': [{'resultcode': 'FAIL','message': '해당하는 메타가 없습니다.'},
-                                        {'resultcode': 'FAIL','message': '리액션한 메타가 없습니다.'}
-                    ]
-                }
-            ),
+            200: success_response('리액션을 취소하고 메타의 좋아요·싫어요 수를 반환합니다.',
+                                  reaction_count_schema),
+            400: fail_response('id가 비어 있습니다.', '잘못된 접근입니다.'),
+            404: fail_response('메타가 없거나 리액션하지 않은 메타입니다.',
+                               '해당하는 메타가 없습니다', '리액션한 메타가 없습니다'),
+            **auth_responses,
         }
     )
 
@@ -658,7 +538,9 @@ class DeleteReactionView(APIView):
 # 댓글 조회
 class CheckCommentView(APIView):
     @swagger_auto_schema(
-        operation_description='댓글 조회',
+        operation_description=('댓글을 ID순으로 조회합니다. 파라미터는 함께 쓸 수 있고(모두 만족), '
+                               '모두 생략하면 전체 댓글을 반환합니다. 팀 코드는 첫 번째 슈퍼관리자가 '
+                               "'팀 코드: <코드>' 댓글로도 남깁니다."),
         operation_summary='댓글 조회',
         operation_id='댓글_조회',
         tags=['댓글'],
@@ -667,38 +549,28 @@ class CheckCommentView(APIView):
                 'comment_id',
                 openapi.IN_QUERY,
                 description='조회할 댓글 ID',
-                type=openapi.TYPE_STRING,
+                type=openapi.TYPE_INTEGER,
                 required=False
             ),
             openapi.Parameter(
                 'meta_id',
                 openapi.IN_QUERY,
                 description='조회할 메타 ID',
-                type=openapi.TYPE_STRING,
+                type=openapi.TYPE_INTEGER,
                 required=False
             ),
             openapi.Parameter(
                 'user_id',
                 openapi.IN_QUERY,
-                description='조회할 유저 ID',
-                type=openapi.TYPE_STRING,
+                description='조회할 작성자 유저 ID',
+                type=openapi.TYPE_INTEGER,
                 required=False
             )
         ],
         responses={
-            200: openapi.Response(
-                description='성공적으로 댓글 정보를 조회했습니다.',
-                schema=CommentSerializer
-            ),
-            404: openapi.Response(
-                description='해당 댓글 정보가 없습니다.',
-                examples={
-                    'application/json': {
-                        'resultcode': 'FAIL',
-                        'message': '해당하는 댓글이 없습니다.'
-                    }
-                }
-            )
+            200: success_response('성공적으로 댓글 정보를 조회했습니다.',
+                                  openapi.Schema(type=openapi.TYPE_ARRAY, items=comment_schema)),
+            404: fail_response('조건에 맞는 댓글이 없습니다.', '해당하는 댓글이 없습니다.'),
         }
     )
 
@@ -733,58 +605,22 @@ class WriteCommentView(APIView):
         operation_summary='댓글 작성',
         operation_id='댓글_작성',
         tags=['댓글'],
-        manual_parameters=[
-            openapi.Parameter(
-                'Authorization',
-                openapi.IN_HEADER,
-                description="JWT 토큰이 필요합니다. 'Bearer <토큰>' 형식으로 입력하세요.",
-                type=openapi.TYPE_STRING,
-                required=True
-            )
-        ],
+        manual_parameters=[auth_header],
         request_body=openapi.Schema(
-        type=openapi.TYPE_OBJECT,
-        properties={
-            'id': openapi.Schema(type=openapi.TYPE_INTEGER, description='작성할 메타 ID'),
-            'content': openapi.Schema(type=openapi.TYPE_STRING, description='작성할 댓글 내용'),
-        },
-        required=['id', 'content'],  
+            type=openapi.TYPE_OBJECT,
+            properties={
+                'id': openapi.Schema(type=openapi.TYPE_INTEGER, description='작성할 메타 ID'),
+                'content': openapi.Schema(type=openapi.TYPE_STRING, description='작성할 댓글 내용'),
+            },
+            required=['id', 'content'],
+        ),
         responses={
-            200: openapi.Response(
-                description='성공적으로 댓글을 작성 했습니다.',
-                examples={
-                    'application/json': {
-                        'resultcode': 'SUCCESS',
-                        'message': '댓글 작성이 완료되었습니다.',
-                        'data': {
-                            'meta': 'string',
-                            'writer': 'string',
-                            'content': 'string',
-                            'created_at': 'date'
-                        }
-                    }
-                }
-            ),
-            400:openapi.Response(
-                description='잘못된 접근 입니다.',
-                examples={
-                    'application/json': {
-                        'resultcode': 'FAIL',
-                        'message': '잘못된 접근 입니다.'
-                    }
-                }
-            ),
-            404: openapi.Response(
-                description='해당하는 메타가 없습니다.',
-                examples={
-                    'application/json': {
-                        'resultcode': 'FAIL',
-                        'message': '해당하는 메타가 없습니다.'
-                    }
-                }
-            )
+            200: success_response(
+                '성공적으로 댓글을 작성했습니다.', comment_result_schema,
+                message=openapi.Schema(type=openapi.TYPE_STRING, example='댓글 작성이 완료되었습니다.')),
+            404: fail_response('해당하는 메타가 없습니다.', '해당하는 메타가 없습니다.'),
+            **auth_responses,
         }
-        )
     )
 
     def post(self, request):
@@ -818,58 +654,23 @@ class UpdateCommentView(APIView):
         operation_summary='댓글 수정',
         operation_id='댓글_수정',
         tags=['댓글'],
-        manual_parameters=[
-            openapi.Parameter(
-                'Authorization',
-                openapi.IN_HEADER,
-                description="JWT 토큰이 필요합니다. 'Bearer <토큰>' 형식으로 입력하세요.",
-                type=openapi.TYPE_STRING,
-                required=True
-            )
-        ],
+        manual_parameters=[auth_header],
         request_body=openapi.Schema(
-        type=openapi.TYPE_OBJECT,
-        properties={
-            'id': openapi.Schema(type=openapi.TYPE_INTEGER, description='수정할 댓글 ID'),
-            'content': openapi.Schema(type=openapi.TYPE_STRING, description='수정할 댓글 내용'),
-        },
-        required=['id', 'content'],  
+            type=openapi.TYPE_OBJECT,
+            properties={
+                'id': openapi.Schema(type=openapi.TYPE_INTEGER, description='수정할 댓글 ID'),
+                'content': openapi.Schema(type=openapi.TYPE_STRING, description='수정할 댓글 내용'),
+            },
+            required=['id', 'content'],
+        ),
         responses={
-            200: openapi.Response(
-                description='성공적으로 댓글을 수정 했습니다.',
-                examples={
-                    'application/json': {
-                        'resultcode': 'SUCCESS',
-                        'message': '댓글 수정이 완료되었습니다.',
-                        'data': {
-                            'meta': 'string',
-                            'writer': 'string',
-                            'content': 'string',
-                            'created_at': 'date'
-                        }
-                    }
-                }
-            ),
-            400:openapi.Response(
-                description='잘못된 접근 입니다.',
-                examples={
-                    'application/json': {
-                        'resultcode': 'FAIL',
-                        'message': '잘못된 접근 입니다.'
-                    }
-                }
-            ),
-            404: openapi.Response(
-                description='해당하는 댓글이 없습니다.',
-                examples={
-                    'application/json': {
-                        'resultcode': 'FAIL',
-                        'message': '해당하는 댓글이 없습니다.'
-                    }
-                }
-            )
+            200: success_response(
+                '성공적으로 댓글을 수정했습니다.', comment_result_schema,
+                message=openapi.Schema(type=openapi.TYPE_STRING, example='댓글 수정이 완료되었습니다.')),
+            400: fail_response('본인이 작성한 댓글이 아닙니다.', '잘못된 접근입니다.'),
+            404: fail_response('해당하는 댓글이 없습니다.', '해당하는 댓글이 없습니다.'),
+            **auth_responses,
         }
-        )
     )
 
     def patch(self, request):
@@ -905,50 +706,19 @@ class DeleteCommentView(APIView):
     operation_summary='댓글 삭제',
     operation_id='댓글_삭제',
     tags=['댓글'],
-    manual_parameters=[
-        openapi.Parameter(
-            'Authorization',
-            openapi.IN_HEADER,
-            description="JWT 토큰이 필요합니다. 'Bearer <토큰>' 형식으로 입력하세요.",
-            type=openapi.TYPE_STRING,
-            required=True
-        )
-    ],
+    manual_parameters=[auth_header],
     request_body=openapi.Schema(
         type=openapi.TYPE_OBJECT,
         properties={
             'id': openapi.Schema(type=openapi.TYPE_INTEGER, description='삭제할 댓글 ID')
         },
-        required=['id'],  
+        required=['id'],
     ),
     responses={
-        200: openapi.Response(
-            description='성공적으로 댓글을 삭제 했습니다.',
-            examples={
-                'application/json': {
-                    'resultcode': 'SUCCESS',
-                    'message': '댓글 삭제가 완료되었습니다.'
-                }
-            }
-        ),
-        400: openapi.Response(
-            description='잘못된 접근 입니다.',
-            examples={
-                'application/json': {
-                    'resultcode': 'FAIL',
-                    'message': '잘못된 접근 입니다.'
-                }
-            }
-        ),
-        404: openapi.Response(
-            description='해당하는 댓글이 없습니다.',
-            examples={
-                'application/json': {
-                    'resultcode': 'FAIL',
-                    'message': '해당하는 댓글이 없습니다.'
-                }
-            }
-        )
+        200: message_response('성공적으로 댓글을 삭제했습니다.', '댓글 삭제가 완료되었습니다.'),
+        400: fail_response('본인이 작성한 댓글이 아닙니다.', '잘못된 접근입니다.'),
+        404: fail_response('해당하는 댓글이 없습니다.', '해당하는 댓글이 없습니다.'),
+        **auth_responses,
     }
 )
 
