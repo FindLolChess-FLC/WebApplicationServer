@@ -42,6 +42,7 @@ sudo systemctl restart uwsgi                  # API 응답 코드(상징 계산,
 - `Crawling/management/commands/export_level_boards.py`
 - `Crawling/management/commands/import_level_boards.py`
 - `Crawling/data/meta_level_boards.json`
+- `Crawling/management/commands/admin_like.py`
 
 추후 로컬에서 작성 설명을 추가하면 다음 명령으로 전달 파일을 다시 만든다.
 
@@ -103,6 +104,26 @@ python manage.py import_meta_guides --strict --dry-run
 - 로컬에서 보드를 수정하면 `.\venv\Scripts\python.exe manage.py export_level_boards`로 전달 파일을 다시 만든다.
 - 로컬 검증: 25개 덱 125개 생성, 재실행 시 생성·갱신 0개, 레벨 보드가 없는 덱 0개, `metasearch`의 `level` 파라미터로 해당 보드와 `available_levels` 5~10 응답 확인.
 - DB 데이터만 추가하므로 uWSGI 재시작은 필요 없다.
+## 추천 덱 관리자 좋아요 (2026-12-06)
+
+현재 덱 중 성적과 운영이 좋은 3개에 슈퍼유저 계정으로 좋아요를 1개씩 준다. 리액션 API와 같이 `MetaReaction`을 만들고 `like_count`를 1 올린다.
+
+| 덱 | 근거 (2026-12-06, 19.1) |
+|---|---|
+| 클래식 재즈 진 | lolchess.gg 추천 메타 S 티어 1위 |
+| 매니저 아리 알룬 | lolchess.gg 추천 메타 S 티어 |
+| 전쟁기계 베인 그브 | lolchess.gg A 티어 1위, tactics.tools 전쟁기계 베인·자크 평균 4.33등·Top 4 55.0%로 플레이 비율이 높은 덱 중 최상위, 빠른 8레벨이라 운영이 쉬움 |
+
+```bash
+python manage.py admin_like "클래식 재즈 진" "매니저 아리 알룬" "전쟁기계 베인 그브" --dry-run
+python manage.py admin_like "클래식 재즈 진" "매니저 아리 알룬" "전쟁기계 베인 그브"
+```
+
+- 제목이 정확히 일치해야 한다. 하나라도 없으면 아무것도 저장하지 않는다. 서버 수집 시점이 달라 제목이 다르면 `LolMeta` 제목을 먼저 확인한다.
+- `--user`를 생략하면 가장 먼저 만든 활성 슈퍼유저 계정을 쓴다. 다른 계정은 `--user <로그인 ID>`로 지정한다.
+- 이미 좋아요를 준 덱은 건너뛰고, 싫어요였다면 좋아요로 바꾼다. `--undo`는 그 계정의 좋아요를 취소한다.
+- 패치로 티어가 바뀌면 `--undo`로 이전 덱을 취소하고 새 덱에 준다. `clear_db`는 리액션도 지우므로 세트 전환 뒤 다시 실행한다.
+- 로컬 검증: 적용 3개, 재실행 시 건너뜀 3개, 세 덱 모두 좋아요 1·리액션 1개 확인. DB 데이터만 바꾸므로 uWSGI 재시작은 필요 없다.
 ## 서버에 남은 빈 설명 작성하기
 
 서버의 실제 구성이 로컬과 다르거나 원본 설명에 없는 덱이면 분석 자료를 내보낸다.
