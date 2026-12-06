@@ -45,8 +45,15 @@ def validate_tactics_records(records):
     for record in records:
         title = record.get('title') or ''
         slots = record.get('champions') or []
-        if not title or len(title) > 50 or title in titles:
-            raise ValueError(f'tactics.tools 덱 제목이 잘못되었거나 중복됩니다: {title}')
+        if not title or len(title) > 50:
+            raise ValueError(f'tactics.tools 덱 제목이 잘못되었습니다: {title}')
+        # Different decks may share a title on the site: number them like stored metas.
+        number = 2
+        while title in titles:
+            suffix = f' {number}'
+            title = record['title'][:50 - len(suffix)] + suffix
+            number += 1
+        record['title'] = title
         if not 5 <= len(slots) <= 28 or any(not slot.get('name') for slot in slots):
             raise ValueError(f'{title}: 챔피언 목록이 비어 있거나 잘못되었습니다.')
         if any(slot['location'] != 0 or slot['star'] != 0 for slot in slots):

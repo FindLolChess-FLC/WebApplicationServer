@@ -8,9 +8,9 @@ from Crawling.crawl.lolchess_crawling import collect_lolchess_meta
 from Crawling.crawl.opgg_crawling import collect_opgg_meta
 from Crawling.crawl.tactics_crawling import collect_tactics_meta
 from Crawling.crawl.meta_details import sync_meta_details
-from Crawling.crawl.meta_storage import (name_key, promote_opgg_boards,
+from Crawling.crawl.meta_storage import (apply_team_codes, name_key, promote_opgg_boards,
                                         promote_stored_opgg_guides, resolve_variant_names,
-                                        save_records)
+                                        save_records, team_code_summary)
 from Crawling.utils import MAX_STAR, remove_duplicates_data
 from Meta.models import Champion, Item, LolMeta, LolMetaChampion
 
@@ -141,7 +141,12 @@ class Command(BaseCommand):
         self.progress('[5/7] 배치·DB 참조 검증 완료')
         if options['dry_run']:
             sync_meta_details(sources, dry_run=True, write=self.progress)
-            self.stdout.write('신규 메타의 상세 정보는 실제 저장 시 함께 연결됩니다.')
+            try:
+                for line in team_code_summary(apply_team_codes(dry_run=True), dry_run=True):
+                    self.progress(line)
+            except (OSError, KeyError, ValueError) as exc:
+                raise CommandError(f'팀 코드 확인 실패: {exc}') from exc
+            self.stdout.write('신규 메타의 상세 정보·팀 코드는 실제 저장 시 함께 반영됩니다.')
             return
         try:
             with transaction.atomic():
@@ -154,6 +159,8 @@ class Command(BaseCommand):
                 self.progress('저장된 opgg 레벨 배치 2성 보정 '
                               f'{promote_stored_opgg_guides(prices, synced)}개')
                 self.progress('[7/7] 상세 설명·레벨 배치 DB 반영 완료')
-        except ValueError as exc:
-            raise CommandError(f'상세 정보 DB 반영 실패: {exc}') from exc
+                for line in team_code_summary(apply_team_codes()):
+                    self.progress(line)
+        except (OSError, KeyError, ValueError) as exc:
+            raise CommandError(f'상세 정보·팀 코드 DB 반영 실패: {exc}') from exc
         self.stdout.write(self.style.SUCCESS(f'신규 메타 덱 {len(ready)}개 DB 저장 완료'))

@@ -11,15 +11,14 @@ cd ~/srv/WebApplicationServer
 source ~/venv/bin/activate
 git pull --ff-only origin deploy
 python manage.py showmigrations Meta          # 먼저 읽기 전용으로 확인
-python manage.py migrate Meta                 # 0013(시너지 설명 1000자·7코스트), 0014(챔피언 해금 조건)
+python manage.py migrate Meta                 # 0013(시너지 설명 1000자·7코스트), 0014(챔피언 해금 조건), 0015(메타 팀 코드)
 python manage.py clear_db                     # 세트 18 기초 데이터·메타·설명·댓글·반응·즐겨찾기 삭제
 python manage.py data_crawl                   # 세트 19 기초 데이터, Cloudinary URL 조회만 함
 python manage.py meta_crawl --dry-run
 python manage.py meta_crawl
 python manage.py import_meta_guides --update --dry-run
 python manage.py import_meta_guides --update
-python manage.py team_code --dry-run
-python manage.py team_code                    # 덱마다 "팀 코드: ..." 슈퍼관리자 댓글 1개
+python manage.py team_code --dry-run          # meta_crawl이 팀 코드도 함께 만든다. 단독 재생성용
 sudo systemctl restart uwsgi                  # API 응답 코드(상징 계산, 챔피언 unlock)가 바뀜
 ```
 
