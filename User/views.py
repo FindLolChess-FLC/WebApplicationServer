@@ -9,7 +9,7 @@ from django.core.mail import EmailMessage
 from drf_yasg import openapi
 from drf_yasg.utils import swagger_auto_schema
 
-from Meta.schema import lol_meta_schema
+from Meta.schema import auth_header, auth_responses, fail_response, favorite_result_schema
 from Meta.serializers import LolMetaSerializer
 from .serializers import SignInSerializer, SignUpSerializer, UpdateNicknameSerializer, UpdatePasswordSerializer, EmailVerificationSerializer
 from .models import User
@@ -46,11 +46,12 @@ class SignUpView(APIView):
             }
         ),
         400: openapi.Response(
-            description='회원가입에 실패했습니다.',
+            description='회원가입에 실패했습니다. error에 필드별 오류가 들어갑니다.',
             examples={
                 'application/json': {
                     'resultcode': 'FAIL',
-                    'message': '회원가입에 실패했습니다.'
+                    'message': '회원가입에 실패했습니다.',
+                    'error': {'email': ['이미 존재하는 이메일입니다.']}
                 }
             }
         ),
@@ -90,14 +91,15 @@ class SignInView(TokenObtainPairView):
             examples={
                 'application/json': {
                     'resultcode': 'SUCCESS',
-                    'access': 'string'
+                    'access': '<JWT access 토큰>'
                 }
             }
         ),
         400: openapi.Response(
-            description='로그인에 실패 했습니다.',
+            description='로그인에 실패 했습니다. error에 필드별 오류가 들어갑니다.',
             examples={
-                'application/json':{'resultcode': 'FAIL','message': '로그인에 실패 했습니다.', 'error': 'string'}
+                'application/json': {'resultcode': 'FAIL', 'message': '로그인에 실패 했습니다.',
+                                     'error': {'non_field_errors': ['<오류 내용>']}}
             }
         ),
     }
@@ -172,35 +174,19 @@ class UpdateNicknameView(APIView):
     operation_summary='닉네임 조회',
     operation_id='닉네임_조회',
     tags=['닉네임'],
-    manual_parameters=[
-            openapi.Parameter(
-                'Authorization',
-                openapi.IN_HEADER,
-                description="JWT 토큰이 필요합니다. 'Bearer <토큰>' 형식으로 입력하세요.",
-                type=openapi.TYPE_STRING,
-                required=True
-            )
-        ],
+    manual_parameters=[auth_header],
     responses={
         200: openapi.Response(
             description='성공적으로 닉네임을 조회 했습니다.',
             examples={
                 'application/json': {
                     'resultcode': 'SUCCESS',
-                    'email': 'string',
-                    'nickname': 'string'
+                    'email': 'user@example.com',
+                    'nickname': '닉네임'
                 }
             }
         ),
-        404: openapi.Response(
-            description='해당하는 유저가 없습니다.',
-            examples={
-                'application/json': {
-                    'resultcode': 'SUCCESS',
-                    'message': '해당하는 유저가 없습니다.'
-                }
-            }
-        ),
+        **auth_responses,
     }
 )
     
@@ -219,15 +205,7 @@ class UpdateNicknameView(APIView):
     operation_summary='닉네임 변경',
     operation_id='닉네임_변경',
     tags=['닉네임'],
-    manual_parameters=[
-            openapi.Parameter(
-                'Authorization',
-                openapi.IN_HEADER,
-                description="JWT 토큰이 필요합니다. 'Bearer <토큰>' 형식으로 입력하세요.",
-                type=openapi.TYPE_STRING,
-                required=True
-            )
-        ],
+    manual_parameters=[auth_header],
     request_body=openapi.Schema(
         type=openapi.TYPE_OBJECT,
         properties={
@@ -241,21 +219,15 @@ class UpdateNicknameView(APIView):
             examples={
                 'application/json': {
                     'resultcode': 'SUCCESS',
-                    'email': 'string',
-                    'nickname': 'string'
+                    'message': '닉네임 변경에 성공했습니다.',
+                    'email': 'user@example.com',
+                    'nickname': '새 닉네임'
                 }
             }
         ),
-        400: openapi.Response(
-            description='닉네임 변경에 실패했습니다.',
-            examples={
-                'application/json': {
-                    'resultcode': 'FAIL',
-                    'message': '닉네임 변경에 실패했습니다.',
-                    'error':'string'
-                }
-            }
-        ),
+        400: fail_response('닉네임 변경에 실패했습니다. error에 필드별 오류가 들어갑니다.',
+                           '닉네임 변경에 실패했습니다.', error=True),
+        **auth_responses,
     }
 )
     
@@ -284,15 +256,7 @@ class UpdatePasswordView(APIView):
     operation_summary='비밀번호 변경',
     operation_id='회원_비밀번호_변경',
     tags=['유저'],
-    manual_parameters=[
-            openapi.Parameter(
-                'Authorization',
-                openapi.IN_HEADER,
-                description="JWT 토큰이 필요합니다. 'Bearer <토큰>' 형식으로 입력하세요.",
-                type=openapi.TYPE_STRING,
-                required=True
-            )
-        ],
+    manual_parameters=[auth_header],
     request_body=openapi.Schema(
         type=openapi.TYPE_OBJECT,
         properties={
@@ -316,10 +280,11 @@ class UpdatePasswordView(APIView):
             examples={
                 'application/json': [
                 {'resultcode': 'FAIL', 'message': '현재 비밀번호가 일치하지 않습니다.'},
-                {'resultcode': 'FAIL', 'message': '비밀번호 변경에 실패했습니다.','error':'string'},
+                {'resultcode': 'FAIL', 'message': '비밀번호 변경에 실패했습니다.', 'error': {}},
                 ]
             }
         ),
+        **auth_responses,
     }
 )
     
@@ -349,15 +314,7 @@ class SignOutView(APIView):
     operation_summary='로그아웃',
     operation_id='회원_로그아웃',
     tags=['유저'],
-    manual_parameters=[
-            openapi.Parameter(
-                'Authorization',
-                openapi.IN_HEADER,
-                description="JWT 토큰이 필요합니다. 'Bearer <토큰>' 형식으로 입력하세요.",
-                type=openapi.TYPE_STRING,
-                required=True
-            )
-        ],
+    manual_parameters=[auth_header],
     responses={
         200: openapi.Response(
             description='로그아웃에 성공 했습니다.',
@@ -377,6 +334,7 @@ class SignOutView(APIView):
                 }
             }
         ),
+        **auth_responses,
     }
 )
     
@@ -435,7 +393,7 @@ class EmailDuplicateView(APIView):
 # 이메일 인증 코드
 class EmailVerification(APIView):
     @swagger_auto_schema(
-    operation_description='이메일 인증 코드 발송',
+    operation_description='가입하지 않은 이메일로 4자리 인증 코드를 보냅니다. 코드는 3분 동안 유효합니다.',
     operation_summary='이메일 인증 코드 발송',
     operation_id='이메일_인증_발송',
     tags=['이메일'],
@@ -539,9 +497,9 @@ class EmailVerification(APIView):
         type=openapi.TYPE_OBJECT,
         properties={
             'email': openapi.Schema(type=openapi.TYPE_STRING, description='이메일'),
-            'code': openapi.Schema(type=openapi.TYPE_STRING, description='인증번호'),
+            'code': openapi.Schema(type=openapi.TYPE_INTEGER, description='메일로 받은 4자리 인증 코드'),
         },
-        required=['email'],  
+        required=['email', 'code'],
     ),
     responses={
         200: openapi.Response(
@@ -590,15 +548,7 @@ class DeleteIdView(APIView):
     operation_summary='회원 탈퇴',
     operation_id='회원_탈퇴',
     tags=['유저'],
-    manual_parameters=[
-            openapi.Parameter(
-                'Authorization',
-                openapi.IN_HEADER,
-                description="JWT 토큰이 필요합니다. 'Bearer <토큰>' 형식으로 입력하세요.",
-                type=openapi.TYPE_STRING,
-                required=True
-            )
-        ],
+    manual_parameters=[auth_header],
     request_body=openapi.Schema(
         type=openapi.TYPE_OBJECT,
         properties={
@@ -619,13 +569,14 @@ class DeleteIdView(APIView):
         400: openapi.Response(
             description='현재 비밀번호가 일치하지 않습니다.',
             examples={
-                'application/json': 
-                    {'resultcode': 'FAIL', 
+                'application/json':
+                    {'resultcode': 'FAIL',
                     'message': '현재 비밀번호가 일치하지 않습니다.'
                     },
-                
+
             }
         ),
+        **auth_responses,
     }
 )
     
@@ -648,31 +599,16 @@ class CheckFavoriteView(APIView):
     operation_summary='즐겨찾기 조회',
     operation_id='즐겨찾기_조회',
     tags=['즐겨찾기'],
-    manual_parameters=[
-            openapi.Parameter(
-                'Authorization',
-                openapi.IN_HEADER,
-                description="JWT 토큰이 필요합니다. 'Bearer <토큰>' 형식으로 입력하세요.",
-                type=openapi.TYPE_STRING,
-                required=True
-            )
-        ],
+    manual_parameters=[auth_header],
     responses={
         200: openapi.Response(
-            description='즐겨찾기 조회에 성공했습니다.',
-            schema=lol_meta_schema,
+            description='즐겨찾기한 메타를 조회했습니다. 페이지네이션 없이 전체를 반환합니다.',
+            schema=openapi.Schema(type=openapi.TYPE_OBJECT, properties={
+                'resultcode': openapi.Schema(type=openapi.TYPE_STRING, example='SUCCESS'),
+                'data': openapi.Schema(type=openapi.TYPE_ARRAY, items=favorite_result_schema),
+            }),
         ),
-        404: openapi.Response(
-            description='올바르지 않은 유저입니다.',
-            examples={
-                'application/json': 
-                    {'resultcode': 'FAIL', 
-                    'message': '올바르지 않은 유저입니다.',
-                    'error': 'stirng'
-                    },
-                
-            }
-        ),
+        **auth_responses,
     }
 )
     
@@ -735,51 +671,27 @@ class FavoriteView(APIView):
     operation_summary='즐겨찾기 하기',
     operation_id='즐겨찾기_하기',
     tags=['즐겨찾기'],
-    manual_parameters=[
-            openapi.Parameter(
-                'Authorization',
-                openapi.IN_HEADER,
-                description="JWT 토큰이 필요합니다. 'Bearer <토큰>' 형식으로 입력하세요.",
-                type=openapi.TYPE_STRING,
-                required=True
-            )
-        ],
+    manual_parameters=[auth_header],
     request_body=openapi.Schema(
         type=openapi.TYPE_OBJECT,
         properties={
-            'id': openapi.Schema(type=openapi.TYPE_STRING, description='메타 아이디'),
+            'id': openapi.Schema(type=openapi.TYPE_INTEGER, description='메타 ID'),
         },
-        required=['id'],  
+        required=['id'],
     ),
     responses={
         200: openapi.Response(
-            description='즐겨찾기에 성공했습니다.',
+            description='즐겨찾기에 성공했습니다. 안내 문구는 message가 아니라 data에 들어갑니다.',
             examples={
                 'application/json': {
                     'resultcode': 'SUCCESS',
-                    'message': '즐겨찾기에 성공했습니다.'
+                    'data': '즐겨찾기에 성공했습니다.'
                 }
             }
         ),
-        400: openapi.Response(
-            description='이미 즐겨찾기 된 메타입니다.',
-            examples={
-                'application/json': {
-                    'resultcode': 'FAIL',
-                    'message': '이미 즐겨찾기 된 메타입니다.'
-                }
-            }
-        ),
-        404: openapi.Response(
-            description='잘못된 정보 입니다.',
-            examples={
-                'application/json': [
-                    {'resultcode': 'FAIL', 'message': '올바르지 않은 유저입니다.'},
-                    {'resultcode': 'FAIL', 'message': '올바르지 않은 메타아이디 입니다.'},
-                    ]
-                
-            }
-        ),
+        400: fail_response('이미 즐겨찾기 된 메타입니다.', '이미 즐겨찾기 된 메타입니다.'),
+        404: fail_response('해당하는 메타가 없습니다.', '올바르지 않은 메타 아이디입니다.'),
+        **auth_responses,
     }
 )
     
@@ -811,51 +723,26 @@ class DeleteFavoriteView(APIView):
     operation_summary='즐겨찾기 삭제',
     operation_id='즐겨찾기_삭제',
     tags=['즐겨찾기'],
-    manual_parameters=[
-            openapi.Parameter(
-                'Authorization',
-                openapi.IN_HEADER,
-                description="JWT 토큰이 필요합니다. 'Bearer <토큰>' 형식으로 입력하세요.",
-                type=openapi.TYPE_STRING,
-                required=True
-            )
-        ],
+    manual_parameters=[auth_header],
     request_body=openapi.Schema(
         type=openapi.TYPE_OBJECT,
         properties={
-            'id': openapi.Schema(type=openapi.TYPE_STRING, description='메타 아이디'),
+            'id': openapi.Schema(type=openapi.TYPE_INTEGER, description='메타 ID'),
         },
-        required=['id'],  
+        required=['id'],
     ),
     responses={
         200: openapi.Response(
-            description='즐겨찾기 삭제에 성공했습니다.',
+            description='즐겨찾기 삭제에 성공했습니다. 안내 문구는 message가 아니라 data에 들어갑니다.',
             examples={
                 'application/json': {
                     'resultcode': 'SUCCESS',
-                    'message': '즐겨찾기 삭제에 성공했습니다.'
+                    'data': '즐겨찾기 삭제에 성공했습니다.'
                 }
             }
         ),
-        400: openapi.Response(
-            description='이미 삭제된 메타입니다.',
-            examples={
-                'application/json': {
-                    'resultcode': 'FAIL',
-                    'message': '이미 삭제된 메타입니다.'
-                }
-            }
-        ),
-        404: openapi.Response(
-            description='잘못된 정보 입니다.',
-            examples={
-                'application/json': [
-                    {'resultcode': 'FAIL', 'message': '올바르지 않은 유저입니다.'},
-                    {'resultcode': 'FAIL', 'message': '올바르지 않은 메타아이디 입니다.'},
-                    ]
-                
-            }
-        ),
+        400: fail_response('즐겨찾기하지 않은 메타입니다.', '이미 삭제된 메타입니다.'),
+        **auth_responses,
     }
 )
     
