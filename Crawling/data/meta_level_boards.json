@@ -1,6 +1,6 @@
 {
   "format": "flc-level-boards-v1",
-  "created_at": "2026-12-14T20:47:09.922875",
+  "created_at": "2026-12-19T00:12:57.548289",
   "entries": [
     {
       "title": "[도끼 크레센도] 올라프",
@@ -3509,50 +3509,6 @@
             "name": "이즈리얼",
             "star": 2,
             "location": 23,
-            "items": []
-          }
-        ],
-        "7": [
-          {
-            "name": "세트",
-            "star": 2,
-            "location": 1,
-            "items": []
-          },
-          {
-            "name": "크산테",
-            "star": 2,
-            "location": 3,
-            "items": []
-          },
-          {
-            "name": "레오나",
-            "star": 2,
-            "location": 4,
-            "items": []
-          },
-          {
-            "name": "케인",
-            "star": 2,
-            "location": 22,
-            "items": []
-          },
-          {
-            "name": "이즈리얼",
-            "star": 2,
-            "location": 23,
-            "items": []
-          },
-          {
-            "name": "요네",
-            "star": 2,
-            "location": 25,
-            "items": []
-          },
-          {
-            "name": "알룬",
-            "star": 2,
-            "location": 26,
             "items": []
           }
         ],
@@ -7863,6 +7819,390 @@
             "name": "루시안",
             "star": 2,
             "location": 24,
+            "items": []
+          },
+          {
+            "name": "알룬",
+            "star": 2,
+            "location": 26,
+            "items": []
+          }
+        ]
+      }
+    },
+    {
+      "title": "경호대 미스 포츈 3",
+      "default_level": 9,
+      "board": [
+        {
+          "name": "문도박사",
+          "star": 1,
+          "location": 1,
+          "items": [
+            "가고일 돌갑옷",
+            "워모그의 갑옷",
+            "정령의 형상"
+          ]
+        },
+        {
+          "name": "갈리오",
+          "star": 2,
+          "location": 2,
+          "items": []
+        },
+        {
+          "name": "렐",
+          "star": 2,
+          "location": 3,
+          "items": []
+        },
+        {
+          "name": "레오나",
+          "star": 2,
+          "location": 4,
+          "items": [
+            "가고일 돌갑옷",
+            "워모그의 갑옷",
+            "정령의 형상"
+          ]
+        },
+        {
+          "name": "바이",
+          "star": 1,
+          "location": 5,
+          "items": []
+        },
+        {
+          "name": "잭스",
+          "star": 1,
+          "location": 8,
+          "items": []
+        },
+        {
+          "name": "누누와윌럼프",
+          "star": 1,
+          "location": 14,
+          "items": [
+            "모렐로노미콘",
+            "붉은 덩굴정령",
+            "적응형 투구"
+          ]
+        },
+        {
+          "name": "미스포츈",
+          "star": 2,
+          "location": 22,
+          "items": [
+            "무한의 대검",
+            "쇼진의 창",
+            "최후의 속삭임"
+          ]
+        },
+        {
+          "name": "루시안",
+          "star": 1,
+          "location": 23,
+          "items": []
+        }
+      ],
+      "levels": {
+        "5": [
+          {
+            "name": "세트",
+            "star": 2,
+            "location": 1,
+            "items": [
+              "가고일 돌갑옷",
+              "워모그의 갑옷",
+              "정령의 형상"
+            ]
+          },
+          {
+            "name": "갈리오",
+            "star": 2,
+            "location": 2,
+            "items": [
+              "모렐로노미콘",
+              "붉은 덩굴정령",
+              "적응형 투구"
+            ]
+          },
+          {
+            "name": "크산테",
+            "star": 2,
+            "location": 4,
+            "items": [
+              "가고일 돌갑옷",
+              "워모그의 갑옷",
+              "정령의 형상"
+            ]
+          },
+          {
+            "name": "잭스",
+            "star": 1,
+            "location": 8,
+            "items": []
+          },
+          {
+            "name": "루시안",
+            "star": 1,
+            "location": 23,
+            "items": [
+              "무한의 대검",
+              "쇼진의 창",
+              "최후의 속삭임"
+            ]
+          }
+        ],
+        "6": [
+          {
+            "name": "세트",
+            "star": 2,
+            "location": 1,
+            "items": [
+              "가고일 돌갑옷",
+              "워모그의 갑옷",
+              "정령의 형상"
+            ]
+          },
+          {
+            "name": "갈리오",
+            "star": 2,
+            "location": 2,
+            "items": [
+              "모렐로노미콘",
+              "붉은 덩굴정령",
+              "적응형 투구"
+            ]
+          },
+          {
+            "name": "크산테",
+            "star": 2,
+            "location": 4,
+            "items": [
+              "가고일 돌갑옷",
+              "워모그의 갑옷",
+              "정령의 형상"
+            ]
+          },
+          {
+            "name": "잭스",
+            "star": 1,
+            "location": 8,
+            "items": []
+          },
+          {
+            "name": "루시안",
+            "star": 1,
+            "location": 23,
+            "items": [
+              "무한의 대검",
+              "쇼진의 창",
+              "최후의 속삭임"
+            ]
+          },
+          {
+            "name": "바드",
+            "star": 2,
+            "location": 28,
+            "items": []
+          }
+        ],
+        "7": [
+          {
+            "name": "쉬바나",
+            "star": 2,
+            "location": 1,
+            "items": [
+              "가고일 돌갑옷",
+              "워모그의 갑옷",
+              "정령의 형상"
+            ]
+          },
+          {
+            "name": "갈리오",
+            "star": 2,
+            "location": 2,
+            "items": [
+              "모렐로노미콘",
+              "붉은 덩굴정령",
+              "적응형 투구"
+            ]
+          },
+          {
+            "name": "레오나",
+            "star": 2,
+            "location": 4,
+            "items": [
+              "가고일 돌갑옷",
+              "워모그의 갑옷",
+              "정령의 형상"
+            ]
+          },
+          {
+            "name": "잭스",
+            "star": 1,
+            "location": 8,
+            "items": []
+          },
+          {
+            "name": "알룬",
+            "star": 2,
+            "location": 22,
+            "items": [
+              "무한의 대검",
+              "쇼진의 창",
+              "최후의 속삭임"
+            ]
+          },
+          {
+            "name": "루시안",
+            "star": 1,
+            "location": 23,
+            "items": []
+          },
+          {
+            "name": "바드",
+            "star": 2,
+            "location": 28,
+            "items": []
+          }
+        ],
+        "8": [
+          {
+            "name": "문도박사",
+            "star": 1,
+            "location": 1,
+            "items": [
+              "가고일 돌갑옷",
+              "워모그의 갑옷",
+              "정령의 형상"
+            ]
+          },
+          {
+            "name": "갈리오",
+            "star": 2,
+            "location": 2,
+            "items": []
+          },
+          {
+            "name": "레오나",
+            "star": 2,
+            "location": 4,
+            "items": [
+              "가고일 돌갑옷",
+              "워모그의 갑옷",
+              "정령의 형상"
+            ]
+          },
+          {
+            "name": "바이",
+            "star": 1,
+            "location": 5,
+            "items": []
+          },
+          {
+            "name": "잭스",
+            "star": 1,
+            "location": 8,
+            "items": []
+          },
+          {
+            "name": "누누와윌럼프",
+            "star": 1,
+            "location": 14,
+            "items": [
+              "모렐로노미콘",
+              "붉은 덩굴정령",
+              "적응형 투구"
+            ]
+          },
+          {
+            "name": "미스포츈",
+            "star": 2,
+            "location": 22,
+            "items": [
+              "무한의 대검",
+              "쇼진의 창",
+              "최후의 속삭임"
+            ]
+          },
+          {
+            "name": "루시안",
+            "star": 1,
+            "location": 23,
+            "items": []
+          }
+        ],
+        "10": [
+          {
+            "name": "문도박사",
+            "star": 1,
+            "location": 1,
+            "items": [
+              "가고일 돌갑옷",
+              "워모그의 갑옷",
+              "정령의 형상"
+            ]
+          },
+          {
+            "name": "갈리오",
+            "star": 2,
+            "location": 2,
+            "items": []
+          },
+          {
+            "name": "렐",
+            "star": 2,
+            "location": 3,
+            "items": []
+          },
+          {
+            "name": "레오나",
+            "star": 2,
+            "location": 4,
+            "items": [
+              "가고일 돌갑옷",
+              "워모그의 갑옷",
+              "정령의 형상"
+            ]
+          },
+          {
+            "name": "바이",
+            "star": 1,
+            "location": 5,
+            "items": []
+          },
+          {
+            "name": "잭스",
+            "star": 1,
+            "location": 8,
+            "items": []
+          },
+          {
+            "name": "누누와윌럼프",
+            "star": 1,
+            "location": 14,
+            "items": [
+              "모렐로노미콘",
+              "붉은 덩굴정령",
+              "적응형 투구"
+            ]
+          },
+          {
+            "name": "미스포츈",
+            "star": 2,
+            "location": 22,
+            "items": [
+              "무한의 대검",
+              "쇼진의 창",
+              "최후의 속삭임"
+            ]
+          },
+          {
+            "name": "루시안",
+            "star": 1,
+            "location": 23,
             "items": []
           },
           {
@@ -13646,6 +13986,62 @@
             ]
           }
         ],
+        "9": [
+          {
+            "name": "올라프",
+            "star": 2,
+            "location": 1,
+            "items": []
+          },
+          {
+            "name": "갈리오",
+            "star": 2,
+            "location": 2,
+            "items": []
+          },
+          {
+            "name": "스웨인",
+            "star": 2,
+            "location": 3,
+            "items": []
+          },
+          {
+            "name": "요릭",
+            "star": 2,
+            "location": 4,
+            "items": []
+          },
+          {
+            "name": "로크",
+            "star": 2,
+            "location": 5,
+            "items": []
+          },
+          {
+            "name": "케일",
+            "star": 2,
+            "location": 22,
+            "items": []
+          },
+          {
+            "name": "바드",
+            "star": 2,
+            "location": 23,
+            "items": []
+          },
+          {
+            "name": "멜",
+            "star": 2,
+            "location": 26,
+            "items": []
+          },
+          {
+            "name": "제리",
+            "star": 2,
+            "location": 28,
+            "items": []
+          }
+        ],
         "10": [
           {
             "name": "올라프",
@@ -14158,108 +14554,6 @@
         }
       ],
       "levels": {
-        "5": [
-          {
-            "name": "스웨인",
-            "star": 2,
-            "location": 1,
-            "items": [
-              "가고일 돌갑옷",
-              "워모그의 갑옷",
-              "정령의 형상"
-            ]
-          },
-          {
-            "name": "브라움",
-            "star": 2,
-            "location": 4,
-            "items": [
-              "가고일 돌갑옷",
-              "워모그의 갑옷",
-              "정령의 형상"
-            ]
-          },
-          {
-            "name": "일라오이",
-            "star": 2,
-            "location": 12,
-            "items": []
-          },
-          {
-            "name": "카이사",
-            "star": 2,
-            "location": 27,
-            "items": [
-              "구인수의 격노검",
-              "붉은 덩굴정령",
-              "최후의 속삭임"
-            ]
-          },
-          {
-            "name": "드레이븐",
-            "star": 2,
-            "location": 28,
-            "items": [
-              "무한의 대검",
-              "타격대의 철퇴",
-              "푸른 파수꾼"
-            ]
-          }
-        ],
-        "6": [
-          {
-            "name": "스웨인",
-            "star": 2,
-            "location": 1,
-            "items": [
-              "가고일 돌갑옷",
-              "워모그의 갑옷",
-              "정령의 형상"
-            ]
-          },
-          {
-            "name": "올라프",
-            "star": 2,
-            "location": 2,
-            "items": []
-          },
-          {
-            "name": "브라움",
-            "star": 2,
-            "location": 4,
-            "items": [
-              "가고일 돌갑옷",
-              "워모그의 갑옷",
-              "정령의 형상"
-            ]
-          },
-          {
-            "name": "일라오이",
-            "star": 2,
-            "location": 12,
-            "items": []
-          },
-          {
-            "name": "카이사",
-            "star": 2,
-            "location": 27,
-            "items": [
-              "구인수의 격노검",
-              "붉은 덩굴정령",
-              "최후의 속삭임"
-            ]
-          },
-          {
-            "name": "드레이븐",
-            "star": 2,
-            "location": 28,
-            "items": [
-              "무한의 대검",
-              "타격대의 철퇴",
-              "푸른 파수꾼"
-            ]
-          }
-        ],
         "8": [
           {
             "name": "스웨인",
@@ -15139,6 +15433,320 @@
               "무한의 대검",
               "쇼진의 창",
               "타격대의 철퇴"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "title": "재주꾼 드레이븐/카이사 2",
+      "default_level": 7,
+      "board": [
+        {
+          "name": "아무무",
+          "star": 3,
+          "location": 1,
+          "items": [
+            "가고일 돌갑옷",
+            "정령의 형상",
+            "크라운가드"
+          ]
+        },
+        {
+          "name": "그라가스",
+          "star": 2,
+          "location": 2,
+          "items": []
+        },
+        {
+          "name": "브라움",
+          "star": 3,
+          "location": 4,
+          "items": [
+            "가고일 돌갑옷",
+            "워모그의 갑옷",
+            "정령의 형상"
+          ]
+        },
+        {
+          "name": "베인",
+          "star": 1,
+          "location": 22,
+          "items": []
+        },
+        {
+          "name": "카이사",
+          "star": 3,
+          "location": 23,
+          "items": [
+            "구인수의 격노검",
+            "최후의 속삭임",
+            "크라켄의 분노"
+          ]
+        },
+        {
+          "name": "나르",
+          "star": 2,
+          "location": 24,
+          "items": []
+        },
+        {
+          "name": "드레이븐",
+          "star": 3,
+          "location": 28,
+          "items": [
+            "무한의 대검",
+            "쇼진의 창",
+            "최후의 속삭임"
+          ]
+        }
+      ],
+      "levels": {
+        "5": [
+          {
+            "name": "아무무",
+            "star": 2,
+            "location": 1,
+            "items": []
+          },
+          {
+            "name": "브라움",
+            "star": 2,
+            "location": 4,
+            "items": []
+          },
+          {
+            "name": "카이사",
+            "star": 2,
+            "location": 23,
+            "items": []
+          },
+          {
+            "name": "나르",
+            "star": 2,
+            "location": 24,
+            "items": []
+          },
+          {
+            "name": "드레이븐",
+            "star": 2,
+            "location": 28,
+            "items": []
+          }
+        ],
+        "8": [
+          {
+            "name": "아무무",
+            "star": 3,
+            "location": 1,
+            "items": [
+              "가고일 돌갑옷",
+              "정령의 형상",
+              "크라운가드"
+            ]
+          },
+          {
+            "name": "그라가스",
+            "star": 2,
+            "location": 2,
+            "items": []
+          },
+          {
+            "name": "브라움",
+            "star": 3,
+            "location": 4,
+            "items": [
+              "가고일 돌갑옷",
+              "워모그의 갑옷",
+              "정령의 형상"
+            ]
+          },
+          {
+            "name": "베인",
+            "star": 1,
+            "location": 22,
+            "items": []
+          },
+          {
+            "name": "카이사",
+            "star": 3,
+            "location": 23,
+            "items": [
+              "구인수의 격노검",
+              "최후의 속삭임",
+              "크라켄의 분노"
+            ]
+          },
+          {
+            "name": "나르",
+            "star": 2,
+            "location": 24,
+            "items": []
+          },
+          {
+            "name": "유미",
+            "star": 2,
+            "location": 26,
+            "items": []
+          },
+          {
+            "name": "드레이븐",
+            "star": 3,
+            "location": 28,
+            "items": [
+              "무한의 대검",
+              "쇼진의 창",
+              "최후의 속삭임"
+            ]
+          }
+        ],
+        "9": [
+          {
+            "name": "아무무",
+            "star": 3,
+            "location": 1,
+            "items": [
+              "가고일 돌갑옷",
+              "정령의 형상",
+              "크라운가드"
+            ]
+          },
+          {
+            "name": "그라가스",
+            "star": 2,
+            "location": 2,
+            "items": []
+          },
+          {
+            "name": "브라움",
+            "star": 3,
+            "location": 4,
+            "items": [
+              "가고일 돌갑옷",
+              "워모그의 갑옷",
+              "정령의 형상"
+            ]
+          },
+          {
+            "name": "탈리야",
+            "star": 2,
+            "location": 18,
+            "items": []
+          },
+          {
+            "name": "베인",
+            "star": 1,
+            "location": 22,
+            "items": []
+          },
+          {
+            "name": "카이사",
+            "star": 3,
+            "location": 23,
+            "items": [
+              "구인수의 격노검",
+              "최후의 속삭임",
+              "크라켄의 분노"
+            ]
+          },
+          {
+            "name": "나르",
+            "star": 2,
+            "location": 24,
+            "items": []
+          },
+          {
+            "name": "유미",
+            "star": 2,
+            "location": 26,
+            "items": []
+          },
+          {
+            "name": "드레이븐",
+            "star": 3,
+            "location": 28,
+            "items": [
+              "무한의 대검",
+              "쇼진의 창",
+              "최후의 속삭임"
+            ]
+          }
+        ],
+        "10": [
+          {
+            "name": "아무무",
+            "star": 3,
+            "location": 1,
+            "items": [
+              "가고일 돌갑옷",
+              "정령의 형상",
+              "크라운가드"
+            ]
+          },
+          {
+            "name": "그라가스",
+            "star": 2,
+            "location": 2,
+            "items": []
+          },
+          {
+            "name": "브라움",
+            "star": 3,
+            "location": 4,
+            "items": [
+              "가고일 돌갑옷",
+              "워모그의 갑옷",
+              "정령의 형상"
+            ]
+          },
+          {
+            "name": "탈리야",
+            "star": 2,
+            "location": 18,
+            "items": []
+          },
+          {
+            "name": "아칼리(K/DA)",
+            "star": 2,
+            "location": 21,
+            "items": []
+          },
+          {
+            "name": "베인",
+            "star": 1,
+            "location": 22,
+            "items": []
+          },
+          {
+            "name": "카이사",
+            "star": 3,
+            "location": 23,
+            "items": [
+              "구인수의 격노검",
+              "최후의 속삭임",
+              "크라켄의 분노"
+            ]
+          },
+          {
+            "name": "나르",
+            "star": 2,
+            "location": 24,
+            "items": []
+          },
+          {
+            "name": "유미",
+            "star": 2,
+            "location": 26,
+            "items": []
+          },
+          {
+            "name": "드레이븐",
+            "star": 3,
+            "location": 28,
+            "items": [
+              "무한의 대검",
+              "쇼진의 창",
+              "최후의 속삭임"
             ]
           }
         ]
