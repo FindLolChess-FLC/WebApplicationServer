@@ -74,6 +74,7 @@ ChatGPT(Codex)와 진행한 시즌 18 데이터 수집·메타 크롤링·배포
 - 세 사이트를 **`meta_crawl` 하나에서** 수집한다.
   - **lolchess.gg**: 서버 IP가 CDN에서 403으로 차단되므로 화면 대신 롤체지지가 쓰는 **`tft.dakgg.io/api/v1` API**로 수집한다.
   - **OP.GG**: `https://op.gg/ko/tft/meta-trends/comps` (페이지 구조가 바뀌면 선택자를 다시 맞춘다). 목록 카드에는 위치·별이 없으므로 각 덱 상세 페이지의 서버 렌더링 데이터에서 실제 별·아이템, OP.GG 표시 위치, 레벨별 등장 유닛을 읽는다. 위치가 없는 덱·레벨은 저장하지 않는다.
+  - **OP.GG는 현재 건너뛴다**(2027-01-01, 자동 접속이 Cloudflare 403으로 차단됨). `meta_crawl.py`의 `SKIPPED_SOURCES`에서 빼면 다시 수집한다. 이미 저장된 OP.GG 덱·레벨 배치는 그대로 둔다.
   - OP.GG 보드가 전부 1성이면 2성으로 보정한다. 단, 상세 데이터처럼 별이 실제로 관측된 보드는 보정하지 않는다.
   - **tactics.tools**: 레벨별 위치 정보가 없으므로 대표 배치만 쓴다.
 - 팀 코드는 `meta_crawl`이 함께 만들어 `LolMeta.team_code`에 저장하고 API 메타 응답(`team_code`)과 덱 댓글로 보여 준다. 단독 재생성은 `team_code` 명령. 챔피언 번호는 `Crawling/data/team_slots.json`에서만 읽고, 확인되지 않은 번호를 추측해 넣지 않는다.

@@ -16,6 +16,10 @@ from Crawling.utils import MAX_STAR, remove_duplicates_data
 from Meta.models import Champion, Item, LolMeta, LolMetaChampion
 
 
+# OP.GG answers automated access with 403. Remove it here once access is allowed.
+SKIPPED_SOURCES = {'opgg'}
+
+
 def comparable_champions(record, champions):
     """Use known, purchasable champions; summons cannot distort similarity."""
     return sorted({name_key(slot['name']) for slot in record['champions']
@@ -67,6 +71,9 @@ class Command(BaseCommand):
             ('opgg', collect_opgg_meta),
             ('tactics', collect_tactics_meta),
         ), start=1):
+            if name in SKIPPED_SOURCES:
+                self.progress(f'[{index}/7] {name}: 건너뜀')
+                continue
             self.progress(f'[{index}/7] {name}: 메타·상세 정보 수집 시작')
             try:
                 records = collector()
