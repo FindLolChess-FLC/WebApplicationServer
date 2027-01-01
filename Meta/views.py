@@ -289,11 +289,11 @@ class MetaSearchView(APIView):
             metas = (
                     LolMeta.objects
                     .filter(like_count__gte=F('dislike_count')) 
-                    .order_by('-like_count') 
+                    .order_by('-like_count', '-id') 
                     [:3] 
                     )
         else:
-            metas = LolMeta.objects.all().order_by('-like_count')
+            metas = LolMeta.objects.all().order_by('-like_count', '-id')
 
         paginator = MetaPagination()
         paginated_metas = paginator.paginate_queryset(metas, request)

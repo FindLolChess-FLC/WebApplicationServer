@@ -132,7 +132,7 @@ placement_schema = openapi.Schema(type=openapi.TYPE_OBJECT, properties={
 })
 placements_schema = openapi.Schema(type=openapi.TYPE_ARRAY, items=placement_schema)
 synergy_schema = openapi.Schema(type=openapi.TYPE_OBJECT, properties={
-    'number': openapi.Schema(type=openapi.TYPE_INTEGER, description='활성 수(상징 포함)'),
+    'number': openapi.Schema(type=openapi.TYPE_INTEGER, description='활성 수(상징 포함). K/DA는 인원수가 아니라 K/DA 챔피언의 별 레벨 총합'),
     'effect': STRING,
     'img_src': openapi.Schema(type=openapi.TYPE_STRING, x_nullable=True),
     'sequence': string_list(['bronze', 'silver', 'gold']),
