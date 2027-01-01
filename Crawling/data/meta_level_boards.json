@@ -1,6 +1,6 @@
 {
   "format": "flc-level-boards-v1",
-  "created_at": "2026-12-19T00:12:57.548289",
+  "created_at": "2027-01-01T17:22:35.140981",
   "entries": [
     {
       "title": "[도끼 크레센도] 올라프",
@@ -2410,9 +2410,9 @@
       "levels": {
         "5": [
           {
-            "name": "에코",
+            "name": "이블린",
             "star": 2,
-            "location": 3,
+            "location": 1,
             "items": []
           },
           {
@@ -2774,12 +2774,6 @@
       "levels": {
         "5": [
           {
-            "name": "에코",
-            "star": 2,
-            "location": 3,
-            "items": []
-          },
-          {
             "name": "릴리아",
             "star": 2,
             "location": 4,
@@ -2818,6 +2812,12 @@
               "쇼진의 창",
               "타격대의 철퇴"
             ]
+          },
+          {
+            "name": "카이사",
+            "star": 2,
+            "location": 22,
+            "items": []
           }
         ],
         "6": [
@@ -2828,12 +2828,6 @@
             "items": []
           },
           {
-            "name": "에코",
-            "star": 2,
-            "location": 3,
-            "items": []
-          },
-          {
             "name": "릴리아",
             "star": 3,
             "location": 4,
@@ -2872,6 +2866,12 @@
               "쇼진의 창",
               "타격대의 철퇴"
             ]
+          },
+          {
+            "name": "카이사",
+            "star": 2,
+            "location": 22,
+            "items": []
           }
         ],
         "7": [
@@ -2888,12 +2888,6 @@
             "items": []
           },
           {
-            "name": "에코",
-            "star": 2,
-            "location": 3,
-            "items": []
-          },
-          {
             "name": "릴리아",
             "star": 3,
             "location": 4,
@@ -2912,6 +2906,12 @@
               "워모그의 갑옷",
               "크라운가드"
             ]
+          },
+          {
+            "name": "아리",
+            "star": 2,
+            "location": 26,
+            "items": []
           },
           {
             "name": "세라핀",
@@ -2974,12 +2974,6 @@
             ]
           },
           {
-            "name": "아칼리(K/DA)",
-            "star": 2,
-            "location": 21,
-            "items": []
-          },
-          {
             "name": "아리",
             "star": 2,
             "location": 26,
@@ -3004,6 +2998,12 @@
               "쇼진의 창",
               "타격대의 철퇴"
             ]
+          },
+          {
+            "name": "알룬",
+            "star": 2,
+            "location": 22,
+            "items": []
           }
         ],
         "10": [
@@ -3046,18 +3046,6 @@
             ]
           },
           {
-            "name": "아칼리(K/DA)",
-            "star": 2,
-            "location": 21,
-            "items": []
-          },
-          {
-            "name": "알룬",
-            "star": 2,
-            "location": 22,
-            "items": []
-          },
-          {
             "name": "아리",
             "star": 2,
             "location": 26,
@@ -3082,6 +3070,18 @@
               "쇼진의 창",
               "타격대의 철퇴"
             ]
+          },
+          {
+            "name": "알룬",
+            "star": 2,
+            "location": 22,
+            "items": []
+          },
+          {
+            "name": "잔나",
+            "star": 2,
+            "location": 25,
+            "items": []
           }
         ]
       }
@@ -5194,35 +5194,13 @@
       "levels": {
         "8": [
           {
-            "name": "그라가스",
-            "star": 2,
-            "location": 1,
-            "items": []
-          },
-          {
-            "name": "레오나",
-            "star": 2,
-            "location": 2,
-            "items": [
-              "가고일 돌갑옷",
-              "워모그의 갑옷",
-              "정령의 형상"
-            ]
-          },
-          {
-            "name": "릴리아",
-            "star": 2,
-            "location": 3,
-            "items": []
-          },
-          {
-            "name": "브라움",
+            "name": "드레이븐",
             "star": 3,
-            "location": 4,
+            "location": 28,
             "items": [
-              "가고일 돌갑옷",
-              "워모그의 갑옷",
-              "크라운가드"
+              "무한의 대검",
+              "쇼진의 창",
+              "푸른 파수꾼"
             ]
           },
           {
@@ -5236,26 +5214,48 @@
             ]
           },
           {
+            "name": "브라움",
+            "star": 3,
+            "location": 4,
+            "items": [
+              "가고일 돌갑옷",
+              "워모그의 갑옷",
+              "크라운가드"
+            ]
+          },
+          {
+            "name": "레오나",
+            "star": 2,
+            "location": 2,
+            "items": [
+              "가고일 돌갑옷",
+              "워모그의 갑옷",
+              "정령의 형상"
+            ]
+          },
+          {
+            "name": "그라가스",
+            "star": 2,
+            "location": 1,
+            "items": []
+          },
+          {
             "name": "사미라",
             "star": 2,
             "location": 23,
             "items": []
           },
           {
-            "name": "베인",
+            "name": "릴리아",
             "star": 2,
-            "location": 27,
+            "location": 3,
             "items": []
           },
           {
-            "name": "드레이븐",
-            "star": 3,
-            "location": 28,
-            "items": [
-              "무한의 대검",
-              "쇼진의 창",
-              "푸른 파수꾼"
-            ]
+            "name": "아리",
+            "star": 2,
+            "location": 27,
+            "items": []
           }
         ],
         "9": [
@@ -5292,12 +5292,6 @@
             ]
           },
           {
-            "name": "아칼리(K/DA)",
-            "star": 2,
-            "location": 21,
-            "items": []
-          },
-          {
             "name": "카이사",
             "star": 3,
             "location": 22,
@@ -5328,6 +5322,12 @@
               "쇼진의 창",
               "푸른 파수꾼"
             ]
+          },
+          {
+            "name": "아리",
+            "star": 2,
+            "location": 26,
+            "items": []
           }
         ],
         "10": [
@@ -5362,12 +5362,6 @@
               "워모그의 갑옷",
               "크라운가드"
             ]
-          },
-          {
-            "name": "아칼리(K/DA)",
-            "star": 2,
-            "location": 21,
-            "items": []
           },
           {
             "name": "카이사",
@@ -5406,6 +5400,12 @@
               "쇼진의 창",
               "푸른 파수꾼"
             ]
+          },
+          {
+            "name": "아리",
+            "star": 2,
+            "location": 26,
+            "items": []
           }
         ]
       }
@@ -15546,12 +15546,6 @@
             ]
           },
           {
-            "name": "그라가스",
-            "star": 2,
-            "location": 2,
-            "items": []
-          },
-          {
             "name": "브라움",
             "star": 3,
             "location": 4,
@@ -15562,9 +15556,25 @@
             ]
           },
           {
-            "name": "베인",
-            "star": 1,
-            "location": 22,
+            "name": "드레이븐",
+            "star": 3,
+            "location": 28,
+            "items": [
+              "무한의 대검",
+              "쇼진의 창",
+              "최후의 속삭임"
+            ]
+          },
+          {
+            "name": "나르",
+            "star": 2,
+            "location": 24,
+            "items": []
+          },
+          {
+            "name": "그라가스",
+            "star": 2,
+            "location": 2,
             "items": []
           },
           {
@@ -15578,26 +15588,16 @@
             ]
           },
           {
-            "name": "나르",
-            "star": 2,
-            "location": 24,
+            "name": "베인",
+            "star": 1,
+            "location": 22,
             "items": []
           },
           {
-            "name": "유미",
+            "name": "레오나",
             "star": 2,
-            "location": 26,
+            "location": 5,
             "items": []
-          },
-          {
-            "name": "드레이븐",
-            "star": 3,
-            "location": 28,
-            "items": [
-              "무한의 대검",
-              "쇼진의 창",
-              "최후의 속삭임"
-            ]
           }
         ],
         "9": [
@@ -15612,12 +15612,6 @@
             ]
           },
           {
-            "name": "그라가스",
-            "star": 2,
-            "location": 2,
-            "items": []
-          },
-          {
             "name": "브라움",
             "star": 3,
             "location": 4,
@@ -15628,15 +15622,25 @@
             ]
           },
           {
-            "name": "탈리야",
+            "name": "드레이븐",
+            "star": 3,
+            "location": 28,
+            "items": [
+              "무한의 대검",
+              "쇼진의 창",
+              "최후의 속삭임"
+            ]
+          },
+          {
+            "name": "나르",
             "star": 2,
-            "location": 18,
+            "location": 24,
             "items": []
           },
           {
-            "name": "베인",
-            "star": 1,
-            "location": 22,
+            "name": "그라가스",
+            "star": 2,
+            "location": 2,
             "items": []
           },
           {
@@ -15650,9 +15654,15 @@
             ]
           },
           {
-            "name": "나르",
+            "name": "베인",
+            "star": 1,
+            "location": 22,
+            "items": []
+          },
+          {
+            "name": "레오나",
             "star": 2,
-            "location": 24,
+            "location": 5,
             "items": []
           },
           {
@@ -15660,16 +15670,6 @@
             "star": 2,
             "location": 26,
             "items": []
-          },
-          {
-            "name": "드레이븐",
-            "star": 3,
-            "location": 28,
-            "items": [
-              "무한의 대검",
-              "쇼진의 창",
-              "최후의 속삭임"
-            ]
           }
         ],
         "10": [
@@ -15684,12 +15684,6 @@
             ]
           },
           {
-            "name": "그라가스",
-            "star": 2,
-            "location": 2,
-            "items": []
-          },
-          {
             "name": "브라움",
             "star": 3,
             "location": 4,
@@ -15700,21 +15694,25 @@
             ]
           },
           {
-            "name": "탈리야",
+            "name": "드레이븐",
+            "star": 3,
+            "location": 28,
+            "items": [
+              "무한의 대검",
+              "쇼진의 창",
+              "최후의 속삭임"
+            ]
+          },
+          {
+            "name": "나르",
             "star": 2,
-            "location": 18,
+            "location": 24,
             "items": []
           },
           {
-            "name": "아칼리(K/DA)",
+            "name": "그라가스",
             "star": 2,
-            "location": 21,
-            "items": []
-          },
-          {
-            "name": "베인",
-            "star": 1,
-            "location": 22,
+            "location": 2,
             "items": []
           },
           {
@@ -15728,9 +15726,15 @@
             ]
           },
           {
-            "name": "나르",
+            "name": "베인",
+            "star": 1,
+            "location": 22,
+            "items": []
+          },
+          {
+            "name": "레오나",
             "star": 2,
-            "location": 24,
+            "location": 5,
             "items": []
           },
           {
@@ -15740,14 +15744,10 @@
             "items": []
           },
           {
-            "name": "드레이븐",
-            "star": 3,
-            "location": 28,
-            "items": [
-              "무한의 대검",
-              "쇼진의 창",
-              "최후의 속삭임"
-            ]
+            "name": "알룬",
+            "star": 2,
+            "location": 27,
+            "items": []
           }
         ]
       }

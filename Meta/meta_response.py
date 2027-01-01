@@ -19,17 +19,17 @@ def _synergies(roster, synergies):
     counts = Counter()
     # Emblem items keep the spaced name ('비치 팝 상징'); synergy names are stored without spaces.
     by_key = {_key(name): name for name in synergies}
-    for champion, items in roster:
+    for champion, star, items in roster:
         champion_name = _key(champion.name)
         for synergy in champion.synergy.all():
-            doubled = ((champion_name == '장로드래곤' and _key(synergy.name) == '협곡야수')
-                       or (champion_name.startswith('럭스') and _key(synergy.name) != '화신'))
-            counts[synergy.name] += 2 if doubled else 1
+            doubled = champion_name == '장로드래곤' and _key(synergy.name) == '협곡야수'
+            # K/DA steps are reached by the members' total star level, not by head count.
+            counts[synergy.name] += star if synergy.name == 'K/DA' else 2 if doubled else 1
         for item in items:
             if '상징' in item.name:
                 name = by_key.get(_key(item.name.replace('상징', '')))
                 if name:
-                    counts[name] += 1
+                    counts[name] += star if name == 'K/DA' else 1
     data = {}
     for name, number in counts.items():
         synergy = synergies[name]
@@ -74,7 +74,7 @@ def meta_response_data(metas, level=None):
         placements = meta.lolmetachampion_set.all()
         row = {
             'meta': LolMetaSerializer(meta).data,
-            'synergys': _synergies([(placed.champion, placed.item.all())
+            'synergys': _synergies([(placed.champion, placed.star, placed.item.all())
                                    for placed in placements], synergies),
             'detail_info': main_text,
             'selected_level': meta.default_level,
@@ -95,7 +95,7 @@ def meta_response_data(metas, level=None):
                 if equipped:
                     placed['item'] = ItemSerializer(equipped, many=True).data
                 board.append(placed)
-                roster.append((champion, equipped))
+                roster.append((champion, slot['star'], equipped))
             else:
                 row['selected_level'] = level
                 row['meta']['champions'] = board
