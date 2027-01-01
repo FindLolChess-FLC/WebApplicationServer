@@ -1,4 +1,5 @@
 """Collect current tactics.tools team-composition summaries with Selenium."""
+import re
 import tempfile
 
 from selenium import webdriver
@@ -38,6 +39,24 @@ return Array.from(document.querySelectorAll('.tc-summary-wrap')).map(card => {
 """
 
 
+# The Korean page still shows these playstyle tags in English.
+TIP_PATTERNS = (
+    (r'Level (\d+) Reroll', r'\1레벨 리롤 덱입니다.'),
+    (r'Fast Level (\d+)', r'\1레벨까지 빠르게 올리는 덱입니다.'),
+    (r'Fast Level (\d+)\+', r'\1레벨 이상까지 빠르게 올리는 덱입니다.'),
+    (r'Consistent', '성적이 안정적인 덱입니다.'),
+    (r'Items Dependent', '핵심 아이템이 갖춰졌을 때 고려합니다.'),
+    (r'Emblems Dependent', '상징이 있을 때 고려합니다.'),
+)
+
+
+def korean_tip(tip):
+    for pattern, text in TIP_PATTERNS:
+        if re.fullmatch(pattern, tip):
+            return '· ' + re.sub(pattern, text, tip)
+    return tip
+
+
 def validate_tactics_records(records):
     if not records:
         raise ValueError('tactics.tools 덱 목록이 비어 있습니다.')
@@ -54,6 +73,7 @@ def validate_tactics_records(records):
             title = record['title'][:50 - len(suffix)] + suffix
             number += 1
         record['title'] = title
+        record['tips'] = [korean_tip(tip) for tip in record.get('tips') or []]
         if not 5 <= len(slots) <= 28 or any(not slot.get('name') for slot in slots):
             raise ValueError(f'{title}: 챔피언 목록이 비어 있거나 잘못되었습니다.')
         if any(slot['location'] != 0 or slot['star'] != 0 for slot in slots):
