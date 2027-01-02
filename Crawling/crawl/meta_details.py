@@ -5,7 +5,7 @@ from Meta.models import Champion, Item, LolMeta, LolMetaChampion, MetaGuide
 from Crawling.crawl.meta_storage import name_key
 
 
-SOURCES = ('lolchess', 'opgg', 'tactics')
+SOURCES = ('lolchess', 'qq', 'tactics')
 
 
 def match_meta(record, metas, rosters):
@@ -47,8 +47,11 @@ def sync_meta_details(sources, *, dry_run=False, write=print):
     champions = {name_key(name): name for name in Champion.objects.values_list('name', flat=True)}
     items = {name_key(name): name for name in Item.objects.values_list('name', flat=True)}
     ready = {}
+    known = {frozenset(roster) for roster in rosters.values()}
     for source, records in sources:
-        for record in records:
+        # A stored deck takes its own record first, before the same deck at another level.
+        for record in sorted(records, key=lambda row: frozenset(
+                name_key(slot['name']) for slot in row['champions']) not in known):
             guides = record_guides(source, record)
             if not guides:
                 continue

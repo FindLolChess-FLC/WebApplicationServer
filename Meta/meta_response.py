@@ -8,7 +8,7 @@ from .serializers import (ChampionSerializer, ItemSerializer, LolMetaSerializer,
                           meta_details_prefetch)
 
 
-SOURCE_ORDER = {'lolchess': 0, 'opgg': 1, 'tactics': 2}
+SOURCE_ORDER = {'lolchess': 0, 'opgg': 1, 'qq': 2, 'tactics': 3}
 
 
 def _key(name):

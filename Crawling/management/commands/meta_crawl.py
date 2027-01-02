@@ -1,30 +1,26 @@
 """Collect all three meta sites, deduplicate by champions, and save valid boards."""
-from collections import defaultdict
 
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
 from Crawling.crawl.lolchess_crawling import collect_lolchess_meta
-from Crawling.crawl.opgg_crawling import collect_opgg_meta
+from Crawling.crawl.qq_crawling import collect_qq_meta
 from Crawling.crawl.tactics_crawling import collect_tactics_meta
 from Crawling.crawl.meta_details import sync_meta_details
-from Crawling.crawl.meta_storage import (apply_reroll_levels, apply_team_codes, name_key,
-                                        promote_opgg_boards, promote_stored_opgg_guides,
+from Crawling.crawl.meta_storage import (apply_reroll_levels, apply_team_codes, is_summon, name_key,
+                                        promote_stored_opgg_guides,
                                         reroll_level_summary, resolve_variant_names,
                                         save_records, team_code_summary)
+from Crawling.data_update.check_duplicate import deck_profiles
 from Crawling.utils import MAX_STAR, remove_duplicates_data
-from Meta.models import Champion, Item, LolMeta, LolMetaChampion
-
-
-# OP.GG answers automated access with 403. Remove it here once access is allowed.
-SKIPPED_SOURCES = {'opgg'}
+from Meta.models import Champion, Item, LolMeta
 
 
 def comparable_champions(record, champions):
     """Use known, purchasable champions; summons cannot distort similarity."""
     return sorted({name_key(slot['name']) for slot in record['champions']
                    if name_key(slot['name']) in champions
-                   and champions[name_key(slot['name'])].price > 0})
+                   and not is_summon(champions[name_key(slot['name'])])})
 
 
 def valid_board(record):
@@ -37,18 +33,19 @@ def valid_board(record):
 
 
 def unique_meta_title(title, used):
-    if title not in used:
+    """`used` holds name_key values, so titles that differ only in spacing also get a number."""
+    if name_key(title) not in used:
         return title
     for number in range(2, 1000):
         suffix = f' {number}'
         candidate = title[:50 - len(suffix)] + suffix
-        if candidate not in used:
+        if name_key(candidate) not in used:
             return candidate
     raise ValueError(f'중복 덱 제목을 구별할 수 없습니다: {title}')
 
 
 class Command(BaseCommand):
-    help = 'lolchess.gg, OP.GG, tactics.tools 메타 덱을 수집하고 유사 덱을 제외해 DB에 저장합니다.'
+    help = 'lolchess.gg, 텐센트 공식(lol.qq.com), tactics.tools 메타 덱을 수집하고 유사 덱을 제외해 DB에 저장합니다.'
 
     def progress(self, message):
         self.stdout.write(message)
@@ -68,12 +65,9 @@ class Command(BaseCommand):
         sources = []
         for index, (name, collector) in enumerate((
             ('lolchess', lambda: collect_lolchess_meta(include_details=True)),
-            ('opgg', collect_opgg_meta),
+            ('qq', collect_qq_meta),
             ('tactics', collect_tactics_meta),
         ), start=1):
-            if name in SKIPPED_SOURCES:
-                self.progress(f'[{index}/7] {name}: 건너뜀')
-                continue
             self.progress(f'[{index}/7] {name}: 메타·상세 정보 수집 시작')
             try:
                 records = collector()
@@ -84,19 +78,14 @@ class Command(BaseCommand):
             sources.append((name, records))
             self.progress(f'[{index}/7] {name}: {len(records)}개 수집 완료')
 
-        champions = {name_key(champion.name): champion for champion in Champion.objects.all()}
+        champions = {name_key(champion.name): champion
+                     for champion in Champion.objects.prefetch_related('synergy')}
         prices = {name: champion.price for name, champion in champions.items()}
         self.progress(f'같은 이름 챔피언 특성 구분 {resolve_variant_names(sources, champions)}개')
-        for source, records in sources:
-            if source == 'opgg':
-                self.progress(f'opgg: 전체 1성 배치 2성 보정 {promote_opgg_boards(records, prices)}개')
         self.progress('[4/7] 유사도 검사 시작')
         items = {name_key(item.name): item for item in Item.objects.all()}
-        existing = defaultdict(set)
-        for placed in LolMetaChampion.objects.select_related('champion').filter(champion__price__gt=0):
-            existing[placed.meta_id].add(name_key(placed.champion.name))
-        merged = {f'db:{meta_id}': {'챔프': sorted(roster)}
-                  for meta_id, roster in existing.items() if len(roster) >= 5}
+        merged = {f'db:{meta_id}': profile for meta_id, profile in deck_profiles().items()
+                  if len(set(profile['챔프'])) >= 5}
         known_count = len(merged)
         too_few = 0
         for source, records in sources:
@@ -107,7 +96,10 @@ class Command(BaseCommand):
                     too_few += 1
                     continue
                 incoming[f'{source}:{index}'] = {
-                    '챔프': roster, 'record': record,
+                    '챔프': roster, 'record': record, 'title': record['title'],
+                    'level': record.get('default_level', len(roster)),
+                    'carries': {name_key(slot['name']) for slot in record['champions']
+                                if len(slot['items']) >= 2},
                 }
             before = len(merged)
             merged = remove_duplicates_data(merged, incoming, threshold, prices)
@@ -115,7 +107,7 @@ class Command(BaseCommand):
 
         self.progress('[4/7] 유사도 검사 완료')
         self.progress('[5/7] 배치·DB 참조 검증 시작')
-        titles = set(LolMeta.objects.values_list('title', flat=True))
+        titles = {name_key(title) for title in LolMeta.objects.values_list('title', flat=True)}
         ready, incomplete, missing, renamed = [], [], [], []
         for value in list(merged.values())[known_count:]:
             record = value['record']
@@ -134,7 +126,7 @@ class Command(BaseCommand):
             if saved_title != title:
                 renamed.append((title, saved_title))
             ready.append({**record, 'title': saved_title})
-            titles.add(saved_title)
+            titles.add(name_key(saved_title))
 
         self.stdout.write(f'비교 가능한 챔피언 부족 {too_few}개, 배치 미확인 {len(incomplete)}개, '
                           f'참조 누락 {len(missing)}개, 제목 구분 {len(renamed)}개, '

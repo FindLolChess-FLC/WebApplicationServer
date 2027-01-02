@@ -2,7 +2,7 @@
 from django.core.management.base import BaseCommand, CommandError
 
 from Crawling.crawl.lolchess_crawling import collect_lolchess_meta
-from Crawling.crawl.opgg_crawling import collect_opgg_meta
+from Crawling.crawl.qq_crawling import collect_qq_meta
 from Crawling.crawl.tactics_crawling import collect_tactics_meta
 from Crawling.crawl.meta_details import SOURCES, sync_meta_details
 
@@ -17,7 +17,7 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         collectors = {
             'lolchess': lambda: collect_lolchess_meta(include_details=True),
-            'opgg': collect_opgg_meta,
+            'qq': collect_qq_meta,
             'tactics': collect_tactics_meta,
         }
         sources = []
