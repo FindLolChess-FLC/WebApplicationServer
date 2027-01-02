@@ -1,3 +1,4 @@
+import re
 import cloudinary.api
 from decouple import config
 import unicodedata
@@ -72,23 +73,36 @@ def similar_meta_champions(data, data2, prices, threshold=0.85):
     return jacaard_similarity(left, right) >= threshold
 
 
-def same_deck_at_other_level(deck, other):
-    """True when one deck is the other with units added for a higher level.
+def _lead_champion(deck):
+    """First champion named in the title, outside [augment], that holds items."""
+    title = re.sub(r'\[[^]]*\]', '', _champion_key(deck['title']))
+    named = [name for name in map(_champion_key, deck['carries']) if name in title]
+    return min(named, key=title.index) if named else None
 
-    The units named in either title must carry items in both decks; otherwise the same
-    roster is played around a different champion and stays a separate deck.
+
+def same_deck(deck, other):
+    """True when two stored boards are variants of one deck.
+
+    At the same level one unit may differ. Across levels, units added for the higher level
+    are ignored and one unit of the lower board may be replaced. The lead champion of each
+    title must hold items in both decks, and after a replacement also share the reroll goal;
+    otherwise a similar roster is played around a different champion.
     """
-    if deck['level'] == other['level']:
-        return False
     low, high = sorted((deck, other), key=lambda value: value['level'])
     left = {_champion_key(name) for name in low['챔프']}
     right = {_champion_key(name) for name in high['챔프']}
-    if not left or not left <= right:
+    if not left or len(left - right) > 1:
         return False
-    titles = _champion_key(deck['title']), _champion_key(other['title'])
-    named = {name for name in left if any(name in title for title in titles)}
-    return all(named <= {_champion_key(name) for name in value['carries']}
-               for value in (deck, other))
+    if deck['level'] == other['level'] and len(right - left) > 1:
+        return False
+    leads = {_lead_champion(deck), _lead_champion(other)} - {None}
+    if not leads or any(not leads <= {_champion_key(name) for name in value['carries']}
+                        for value in (deck, other)):
+        return False
+    # Some sources leave stars unmarked, so a board fully inside the other needs no check.
+    rerolls = [leads & {_champion_key(name) for name in value['three_star']}
+               for value in (deck, other)]
+    return left <= right or rerolls[0] == rerolls[1]
 
 
 # cloudnary 이미지 url 가져오기
@@ -116,8 +130,8 @@ def remove_duplicates_data(data1: dict, data2: dict, threshold=0.85, prices=None
     """Preserve the first deck when its champion roster is equivalent.
 
     Inputs are not mutated. Each value must have a ``챔프`` list; callers may
-    exclude summoned units before comparison. Decks that also have ``level``, ``title``
-    and ``carries`` are matched across levels too.
+    exclude summoned units before comparison. Decks that also have ``level``, ``title``,
+    ``carries`` and ``three_star`` are also matched with same_deck.
     """
     if not 0 < threshold <= 1:
         raise ValueError('유사도 기준은 0보다 크고 1 이하여야 합니다.')
@@ -126,7 +140,7 @@ def remove_duplicates_data(data1: dict, data2: dict, threshold=0.85, prices=None
         if key in merged:
             raise ValueError(f'중복 메타 덱 키: {key}')
         if any(similar_meta_champions(value['챔프'], old['챔프'], prices or {}, threshold)
-               or ('level' in value and 'level' in old and same_deck_at_other_level(value, old))
+               or ('level' in value and 'level' in old and same_deck(value, old))
                for old in merged.values()):
             continue
         merged[key] = value

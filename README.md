@@ -50,7 +50,7 @@ python manage.py lolchess_meta_crawl --dry-run
 
 # 세 사이트(lolchess.gg, 텐센트 공식, tactics.tools)를 한 번에 수집합니다.
 # 기존 DB 및 사이트 간 Jaccard 0.85 이상인 덱을 제외합니다.
-# 4코스트 이상 챔피언 교체는 별도 덱으로 유지합니다.
+# 주력이 같고 레벨이나 챔피언 한 명만 다른 덱도 제외합니다.
 # 서로 다른 덱의 제목이 같으면 제목 2, 제목 3처럼 번호를 붙입니다.
 # 실제 배치를 확인할 수 없는 덱은 위치를 추정하지 않고 저장에서 제외합니다.
 python manage.py meta_crawl

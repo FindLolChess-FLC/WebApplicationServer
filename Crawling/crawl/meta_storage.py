@@ -13,6 +13,18 @@ def name_key(name):
     return ''.join(name.split())
 
 
+def unique_meta_title(title, used):
+    """`used` holds name_key values, so titles that differ only in spacing also get a number."""
+    if name_key(title) not in used:
+        return title
+    for number in range(2, 1000):
+        suffix = f' {number}'
+        candidate = title[:50 - len(suffix)] + suffix
+        if name_key(candidate) not in used:
+            return candidate
+    raise ValueError(f'중복 덱 제목을 구별할 수 없습니다: {title}')
+
+
 def save_records(records, champions, items):
     with transaction.atomic():
         for record in records:
@@ -131,11 +143,12 @@ def is_summon(champion):
 def build_team_code(placements, slots, version, suffix):
     """Return (code, unknown names): one number per placed shop champion in board order.
 
-    The code is None when any champion has no confirmed number.
+    The code is None when any champion has no confirmed number. Repeated names are clones
+    on the board (라칸's 분신) and take no planner slot of their own.
     """
-    names = [placed.champion.name
-             for placed in sorted(placements, key=lambda placed: placed.location)
-             if not is_summon(placed.champion)]
+    names = list(dict.fromkeys(
+        placed.champion.name for placed in sorted(placements, key=lambda placed: placed.location)
+        if not is_summon(placed.champion)))
     numbers = [slots.get(name_key(name)) for name in names]
     unknown = [name for name, number in zip(names, numbers) if number is None]
     if not numbers or unknown or len(numbers) > 10:
