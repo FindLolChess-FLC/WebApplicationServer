@@ -3,7 +3,7 @@ from django.conf import settings
 from django.core.management.base import BaseCommand
 from django.db import transaction
 
-from Crawling.crawl.level_boards import SOURCE, find_meta, read_entries
+from Crawling.crawl.level_boards import SOURCE, match_metas, read_entries
 from Meta.models import Champion, LolMeta, MetaGuide
 
 
@@ -23,8 +23,7 @@ class Command(BaseCommand):
         with transaction.atomic():
             metas = list(LolMeta.objects.select_for_update().order_by('pk').prefetch_related(
                 'lolmetachampion_set__champion', 'lolmetachampion_set__item'))
-            for entry in entries:
-                meta = find_meta(entry, metas)
+            for entry, meta in match_metas(entries, metas):
                 if meta is None:
                     unmatched.append(entry['title'])
                     continue

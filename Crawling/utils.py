@@ -72,6 +72,25 @@ def similar_meta_champions(data, data2, prices, threshold=0.85):
     return jacaard_similarity(left, right) >= threshold
 
 
+def same_deck_at_other_level(deck, other):
+    """True when one deck is the other with units added for a higher level.
+
+    The units named in either title must carry items in both decks; otherwise the same
+    roster is played around a different champion and stays a separate deck.
+    """
+    if deck['level'] == other['level']:
+        return False
+    low, high = sorted((deck, other), key=lambda value: value['level'])
+    left = {_champion_key(name) for name in low['챔프']}
+    right = {_champion_key(name) for name in high['챔프']}
+    if not left or not left <= right:
+        return False
+    titles = _champion_key(deck['title']), _champion_key(other['title'])
+    named = {name for name in left if any(name in title for title in titles)}
+    return all(named <= {_champion_key(name) for name in value['carries']}
+               for value in (deck, other))
+
+
 # cloudnary 이미지 url 가져오기
 def get_img_src(folder_name):
     cloudinary.config(
@@ -97,7 +116,8 @@ def remove_duplicates_data(data1: dict, data2: dict, threshold=0.85, prices=None
     """Preserve the first deck when its champion roster is equivalent.
 
     Inputs are not mutated. Each value must have a ``챔프`` list; callers may
-    exclude summoned units before comparison.
+    exclude summoned units before comparison. Decks that also have ``level``, ``title``
+    and ``carries`` are matched across levels too.
     """
     if not 0 < threshold <= 1:
         raise ValueError('유사도 기준은 0보다 크고 1 이하여야 합니다.')
@@ -106,6 +126,7 @@ def remove_duplicates_data(data1: dict, data2: dict, threshold=0.85, prices=None
         if key in merged:
             raise ValueError(f'중복 메타 덱 키: {key}')
         if any(similar_meta_champions(value['챔프'], old['챔프'], prices or {}, threshold)
+               or ('level' in value and 'level' in old and same_deck_at_other_level(value, old))
                for old in merged.values()):
             continue
         merged[key] = value

@@ -47,10 +47,29 @@ def read_entries(path):
     return data['entries']
 
 
-def find_meta(entry, metas):
-    """Only the same title with the same representative board receives level boards."""
-    want = board_key(entry['board'])
-    for meta in metas:
-        if name_key(meta.title) == name_key(entry['title']) and board_key(board_data(meta)) == want:
-            return meta
-    return None
+def match_metas(entries, metas):
+    """Pair every entry with one deck: the same representative board, else the same roster.
+
+    Crawled titles are numbered per database ('비에고 2', '비에고 3') and a later crawl can
+    move or re-star units, so the title only decides between equal candidates.
+    """
+    def roster(board):
+        return frozenset(name_key(slot['name']) for slot in board)
+
+    boards = {meta.pk: board_data(meta) for meta in metas}
+    left, matched = list(metas), {}
+
+    def assign(same):
+        for index, entry in enumerate(entries):
+            if index in matched:
+                continue
+            found = [meta for meta in left if same(entry, meta)]
+            titled = [meta for meta in found if name_key(meta.title) == name_key(entry['title'])]
+            if titled or len(found) == 1:
+                matched[index] = (titled or found)[0]
+                left.remove(matched[index])
+
+    assign(lambda entry, meta: board_key(entry['board']) == board_key(boards[meta.pk]))
+    assign(lambda entry, meta: entry['default_level'] == meta.default_level
+           and roster(entry['board']) == roster(boards[meta.pk]))
+    return [(entry, matched.get(index)) for index, entry in enumerate(entries)]
