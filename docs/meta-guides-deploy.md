@@ -1,6 +1,6 @@
 # 작성한 메타 설명을 배포 DB에 반영하기
 
-이번 전달 파일은 `Crawling/data/meta_guides.json`이며 세트 19 설명 58개를 포함한다(2027-01-02에 텐센트 공식 덱을 추가하고 레벨만 다른 덱을 합침, 세트 18 설명은 폐기). DB 접속 정보·계정·로컬 DB ID는 포함하지 않는다.
+이번 전달 파일은 `Crawling/data/meta_guides.json`이며 세트 19 설명 35개를 포함한다(2027-01-02에 텐센트 공식 덱을 추가하고 레벨만 다른 덱을 합침, 세트 18 설명은 폐기). DB 접속 정보·계정·로컬 DB ID는 포함하지 않는다.
 
 ## 2026-12-03 세트 19 전환
 
@@ -18,7 +18,7 @@ python manage.py meta_crawl --dry-run
 python manage.py meta_crawl
 python manage.py import_meta_guides --update --dry-run
 python manage.py import_meta_guides --update
-python manage.py import_level_boards --dry-run   # 58개 덱의 비어 있던 5~10레벨 보드 244개
+python manage.py import_level_boards --dry-run   # 35개 덱의 비어 있던 5~10레벨 보드 151개
 python manage.py import_level_boards
 python manage.py team_code --dry-run          # meta_crawl이 팀 코드도 함께 만든다. 단독 재생성용
 python manage.py reroll_level --dry-run       # meta_crawl이 리롤 레벨도 다시 계산한다. 크롤링 없이 단독 재계산용
@@ -71,7 +71,7 @@ python manage.py import_meta_guides --update
 
 서버 체크아웃이 deploy 브랜치인지 먼저 확인한다. 다른 브랜치라면 작업 내용을 확인한 뒤 deploy로 전환한다. Git pull이 충돌·로컬 변경 때문에 실패하면 이후 명령을 진행하기 전에 해당 상태를 해결한다.
 
-출력은 `적용 N개 / 건너뜀 N개` 한 줄만 표시한다. `--dry-run`은 DB에 저장하지 않고 `적용 예정 N개 / 건너뜀 N개`만 표시한다. 기본적으로 DB의 빈 설명 전체에 대해 58개 원본 중 적합한 설명을 찾는다. 하나의 원본을 여러 호환 덱에 사용할 수 있으므로 적용 수는 원본 수와 다를 수 있다. 매칭 기준은 변경하지 않았다.
+출력은 `적용 N개 / 건너뜀 N개` 한 줄만 표시한다. `--dry-run`은 DB에 저장하지 않고 `적용 예정 N개 / 건너뜀 N개`만 표시한다. 기본적으로 DB의 빈 설명 전체에 대해 35개 원본 중 적합한 설명을 찾는다. 하나의 원본을 여러 호환 덱에 사용할 수 있으므로 적용 수는 원본 수와 다를 수 있다. 매칭 기준은 변경하지 않았다.
 
 - 공백·문자 정규화와 수집 시 붙은 끝 번호를 고려한다. `Rush 9`처럼 운영을 뜻하는 숫자는 제거하지 않는다.
 - 배치 좌표와 일반 대체 아이템 차이는 허용한다. 대표 레벨 차이는 1 이내만 허용한다.
@@ -105,7 +105,7 @@ python manage.py import_meta_guides --strict --dry-run
 - 2026-12-14 추가: 패치 후 수집한 신규 덱 중 보드가 없던 4개(20개)와, 수집 보드가 일부 레벨에만 있던 22개 덱의 빈 레벨(88개)을 채웠다. 빈 레벨은 가장 가까운 위 레벨 보드에서 한 명씩 빼거나, 아래 레벨 보드에서 한 명씩 더해 만든다. 전달 파일은 덱 51개·보드 233개이고, 로컬 87개 덱 모두 5~10레벨을 갖는다.
 - 2026-12-19 추가: 신규 덱 2개와 수집 보드가 빠진 1개 덱의 빈 레벨 10개를 채웠다. 수집 보드가 새로 생긴 레벨의 자체 보드 3개(일류 비트 드레이븐 2의 5·6레벨, HEARTSTEEL 아펠리오스/알룬의 7레벨)는 지웠다. API는 수집 보드를 우선하므로 표시는 같다. 전달 파일은 덱 53개·보드 240개이고, 로컬 92개 덱 모두 5~10레벨을 갖는다.
 - 2027-01-01 갱신: 설명 53개를 모두 고쳐 썼으므로 이미 가져온 서버는 `import_meta_guides --update`로 실행해야 바뀐다. 시너지 계산 코드도 바뀌어 `uwsgi`를 재시작해야 한다. K/DA를 별 합으로 세도록 바꾸면서 자체 보드 12개를 교체했다. 전달 파일은 덱 53개·보드 240개 그대로이고, 로컬 93개 덱 모두 5~10레벨을 갖는다. 이미 가져온 서버에서는 `import_level_boards`를 다시 실행하면 바뀐 보드가 갱신된다.
-- 2027-01-02 갱신: OP.GG 대신 텐센트 공식 사이트를 수집하고, 레벨만 다른 덱을 하나로 합쳤다. 전달 파일은 설명 58개, 덱 58개·보드 244개다. 서버에서는 `duplicate_check --dry-run` → `duplicate_check` → `meta_crawl` → `import_meta_guides --update` → `import_level_boards` 순서로 실행한다. `duplicate_check`는 덱을 지우므로 먼저 DB를 백업하고 목록을 확인한다. 마이그레이션은 없고 `uwsgi` 재시작이 필요하다.
+- 2027-01-02 갱신: OP.GG 대신 텐센트 공식 사이트를 수집하고, 레벨이나 한 명만 다른 덱을 하나로 합쳤다. 전달 파일은 설명 35개, 덱 35개·보드 151개다. 서버에서는 `duplicate_check --dry-run` → `duplicate_check` → `meta_crawl` → `import_meta_guides --update` → `import_level_boards` 순서로 실행한다. `duplicate_check`는 덱을 지우므로 먼저 DB를 백업하고 목록을 확인한다. 마이그레이션은 없고 `uwsgi` 재시작이 필요하다.
 - 고밸류 소나는 수집 대표 보드에 라칸이 3칸으로 들어 있어, 레벨 보드에서는 라칸을 1명(가장 높은 성급)으로 합쳤다.
 - 로컬 검증: 25개 덱 125개 생성, 재실행 시 생성·갱신 0개, 레벨 보드가 없는 덱 0개, `metasearch`의 `level` 파라미터로 해당 보드와 `available_levels` 5~10 응답 확인.
 - DB 데이터만 추가하므로 uWSGI 재시작은 필요 없다.
@@ -172,7 +172,7 @@ DB 설명만 추가하는 작업이므로 Nginx·uWSGI 재시작은 필요하지
 ## 수행한 로컬 검증
 
 - Django 시스템 검사 통과
-- 세트 19 설명 58개의 형식과 로컬 대표 보드 일치 확인
+- 세트 19 설명 35개의 형식과 로컬 대표 보드 일치 확인
 - 2026-12-06 추가분 15개: `import_meta_guides --update`가 아이템 묶음을 배치 순서로 다시 정렬하므로 로컬에도 적용한 뒤 내보냄. 재실행 시 `--update`·기본 모두 적용 예정 0개
 - `import_meta_guides`와 `--update` 재실행 모두 적용 예정 0개로, 기존 설명을 보존함을 확인
 - Ubuntu 서버 DB는 직접 접근하지 않음

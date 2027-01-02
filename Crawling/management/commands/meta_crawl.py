@@ -10,7 +10,8 @@ from Crawling.crawl.meta_details import sync_meta_details
 from Crawling.crawl.meta_storage import (apply_reroll_levels, apply_team_codes, is_summon, name_key,
                                         promote_stored_opgg_guides,
                                         reroll_level_summary, resolve_variant_names,
-                                        save_records, team_code_summary)
+                                        save_records, team_code_summary,
+                                        unique_meta_title)
 from Crawling.data_update.check_duplicate import deck_profiles
 from Crawling.utils import MAX_STAR, remove_duplicates_data
 from Meta.models import Champion, Item, LolMeta
@@ -30,18 +31,6 @@ def valid_board(record):
             and len(locations) == len(set(locations))
             and all(1 <= location <= 28 for location in locations)
             and all(1 <= slot['star'] <= MAX_STAR for slot in slots))
-
-
-def unique_meta_title(title, used):
-    """`used` holds name_key values, so titles that differ only in spacing also get a number."""
-    if name_key(title) not in used:
-        return title
-    for number in range(2, 1000):
-        suffix = f' {number}'
-        candidate = title[:50 - len(suffix)] + suffix
-        if name_key(candidate) not in used:
-            return candidate
-    raise ValueError(f'중복 덱 제목을 구별할 수 없습니다: {title}')
 
 
 class Command(BaseCommand):
@@ -100,6 +89,8 @@ class Command(BaseCommand):
                     'level': record.get('default_level', len(roster)),
                     'carries': {name_key(slot['name']) for slot in record['champions']
                                 if len(slot['items']) >= 2},
+                    'three_star': {name_key(slot['name']) for slot in record['champions']
+                                   if slot['star'] >= 3},
                 }
             before = len(merged)
             merged = remove_duplicates_data(merged, incoming, threshold, prices)
